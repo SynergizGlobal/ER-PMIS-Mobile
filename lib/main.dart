@@ -4,7 +4,7 @@ import 'package:er_pmis_mobile/src/core/config/environment.dart';
 import 'package:er_pmis_mobile/src/core/constants/app_constants.dart';
 
 Future<void> main() async {
-  Environment.init(Env.prod);
+  Environment.init(Env.qa);
   await bootstrap(
     AppConfig(
       appName: Environment.isQa
