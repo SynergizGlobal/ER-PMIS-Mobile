@@ -1,0 +1,20 @@
+import 'package:flutter/material.dart';
+import 'package:er_pmis_mobile/src/features/material_receipts/presentation/pages/material_receipt_form_page.dart';
+
+class MaterialReceiptDetailPage extends StatelessWidget {
+  const MaterialReceiptDetailPage({super.key, required this.receiptId});
+
+  static const String routeName = MaterialReceiptFormPage.routeNameEdit;
+  static const String routePath =
+      '/module/quality/material-receipts/receipt/:receiptId';
+
+  static String locationFor(String receiptId) =>
+      MaterialReceiptFormPage.locationFor(receiptId);
+
+  final String receiptId;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialReceiptFormPage(receiptId: receiptId);
+  }
+}

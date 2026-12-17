@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "945704282160",
+    "project_id": "swrpmismobile",
+    "storage_bucket": "swrpmismobile.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:945704282160:android:55e294c022528c7c08e5f5",
+        "android_client_info": {
+          "package_name": "com.synergiz.er.pmis"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCni-El2sFul6YBbpl-L1yDMhvRS2fDT3s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
