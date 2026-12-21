@@ -12,6 +12,7 @@ import 'package:er_pmis_mobile/src/features/p6_updates/presentation/providers/p6
 import 'package:er_pmis_mobile/src/features/rfi/domain/entities/rfi_filter_option.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_content_loader.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_filter_field.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 class P6UploadSheet extends ConsumerStatefulWidget {
   const P6UploadSheet({super.key, required this.kind});
@@ -120,8 +121,8 @@ class _P6UploadSheetState extends ConsumerState<P6UploadSheet> {
         message: error is DioException
             ? userFriendlyErrorMessage(error)
             : error is StateError
-                ? error.message
-                : error.toString(),
+            ? error.message
+            : error.toString(),
       );
     } finally {
       if (mounted) {
@@ -138,8 +139,7 @@ class _P6UploadSheetState extends ConsumerState<P6UploadSheet> {
     final List<P6Option> contracts = state.contractsFor(_kind);
     final bool loadingContracts = state.isLoadingContracts(_kind);
     final bool busy = _uploading || state.loading;
-    final String? fileName =
-        _filePath == null ? null : p.basename(_filePath!);
+    final String? fileName = _filePath == null ? null : p.basename(_filePath!);
 
     return Padding(
       padding: EdgeInsets.only(
@@ -156,7 +156,9 @@ class _P6UploadSheetState extends ConsumerState<P6UploadSheet> {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                color: theme.colorScheme.onSurfaceVariant.withValues(
+                  alpha: 0.4,
+                ),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -199,10 +201,8 @@ class _P6UploadSheetState extends ConsumerState<P6UploadSheet> {
                         emptyLabel: 'Select Contract',
                         options: contracts,
                         selectedId: _contractId,
-                        enabled:
-                            _projectId.isNotEmpty && !loadingContracts,
-                        onPick: (String id) =>
-                            setState(() => _contractId = id),
+                        enabled: _projectId.isNotEmpty && !loadingContracts,
+                        onPick: (String id) => setState(() => _contractId = id),
                       ),
                       if (loadingContracts) ...<Widget>[
                         const SizedBox(height: 8),
@@ -213,8 +213,7 @@ class _P6UploadSheetState extends ConsumerState<P6UploadSheet> {
                       const SizedBox(height: 14),
                       FilledButton.icon(
                         onPressed: busy ? null : _pickFile,
-                        icon:
-                            const Icon(Icons.attach_file_rounded, size: 18),
+                        icon: const Icon(Icons.attach_file_rounded, size: 18),
                         label: Text(
                           fileName == null || fileName.isEmpty
                               ? 'Upload P6 Export File'
@@ -228,13 +227,7 @@ class _P6UploadSheetState extends ConsumerState<P6UploadSheet> {
                         child: FilledButton(
                           onPressed: busy ? null : _submit,
                           child: _uploading
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
+                              ? AppSmallLoader.onDark(size: 18)
                               : Text(_kind.actionLabel),
                         ),
                       ),
@@ -267,8 +260,7 @@ class _P6UploadSheetState extends ConsumerState<P6UploadSheet> {
                                   ),
                                   child: Text(
                                     'here',
-                                    style:
-                                        theme.textTheme.bodyMedium?.copyWith(
+                                    style: theme.textTheme.bodyMedium?.copyWith(
                                       color: theme.colorScheme.primary,
                                       fontWeight: FontWeight.w700,
                                       decoration: TextDecoration.underline,

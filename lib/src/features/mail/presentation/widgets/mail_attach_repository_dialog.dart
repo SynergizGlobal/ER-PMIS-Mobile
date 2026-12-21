@@ -5,6 +5,7 @@ import 'package:er_pmis_mobile/src/core/network/user_friendly_error_message.dart
 import 'package:er_pmis_mobile/src/features/mail/domain/document_repository.dart';
 import 'package:er_pmis_mobile/src/features/mail/presentation/providers/mail_providers.dart';
 import 'package:er_pmis_mobile/src/features/mail/presentation/widgets/mail_ui_helpers.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_fullscreen_loader.dart';
 
 Future<List<RepositoryItem>?> showMailAttachRepositoryDialog(
   BuildContext context,
@@ -128,7 +129,10 @@ class _AttachRepositoryDialogState
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(8),
@@ -189,7 +193,7 @@ class _AttachRepositoryDialogState
             ),
             Expanded(
               child: asyncItems.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const AppFullscreenLoader(),
                 error: (Object error, StackTrace _) => Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
@@ -219,11 +223,11 @@ class _AttachRepositoryDialogState
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 180,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: 0.95,
-                    ),
+                          maxCrossAxisExtent: 180,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 0.95,
+                        ),
                     itemCount: filtered.length,
                     itemBuilder: (BuildContext context, int index) {
                       final RepositoryItem item = filtered[index];
@@ -321,7 +325,9 @@ class _RepoCard extends StatelessWidget {
                     height: 44,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: MailTheme.borderSubtle(context)),
+                      border: Border.all(
+                        color: MailTheme.borderSubtle(context),
+                      ),
                     ),
                     child: Icon(
                       item.isFolder

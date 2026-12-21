@@ -14,6 +14,7 @@ import 'package:er_pmis_mobile/src/features/works/domain/entities/site_photo_row
 import 'package:er_pmis_mobile/src/features/works/presentation/providers/works_providers.dart';
 import 'package:er_pmis_mobile/src/features/works/presentation/widgets/site_photo_broken_placeholder.dart';
 import 'package:er_pmis_mobile/src/features/works/presentation/widgets/site_photos_preview_dialog.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 Future<void> showSitePhotosCompareDialog({
   required BuildContext context,
@@ -101,11 +102,7 @@ class _SitePhotosCompareDialogState
           final File file = File(p.join(directory.path, safeName));
           await file.writeAsBytes(bytes, flush: true);
           files.add(
-            XFile(
-              file.path,
-              name: safeName,
-              mimeType: _mimeForPhoto(safeName),
-            ),
+            XFile(file.path, name: safeName, mimeType: _mimeForPhoto(safeName)),
           );
         } catch (error) {
           lastError = error;
@@ -142,10 +139,7 @@ class _SitePhotosCompareDialogState
         // Some platforms reject multi-file shares; hand off one at a time.
         for (final XFile file in files) {
           await SharePlus.instance.share(
-            ShareParams(
-              files: <XFile>[file],
-              sharePositionOrigin: origin,
-            ),
+            ShareParams(files: <XFile>[file], sharePositionOrigin: origin),
           );
         }
       }
@@ -156,9 +150,9 @@ class _SitePhotosCompareDialogState
       final String message = files.length == 2
           ? 'Downloaded 2 photos'
           : 'Downloaded ${files.length} photo';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
     } catch (error) {
       if (!mounted) {
         return;
@@ -223,10 +217,7 @@ class _SitePhotosCompareDialogState
                           label: 'Component',
                           value: _left.structureComponent,
                         ),
-                        _HeaderChip(
-                          label: 'Element',
-                          value: _left.componentId,
-                        ),
+                        _HeaderChip(label: 'Element', value: _left.componentId),
                       ],
                     ),
                   ),
@@ -307,11 +298,7 @@ class _SitePhotosCompareDialogState
                     ),
                     onPressed: _downloading ? null : _downloadBoth,
                     icon: _downloading
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
+                        ? AppSmallLoader(size: 16)
                         : const Icon(Icons.download_rounded, size: 18),
                     label: const Text('Download Both'),
                   ),
@@ -437,10 +424,7 @@ class _ComparePane extends StatelessWidget {
         ] else ...<Widget>[
           Expanded(flex: 3, child: imageBox),
           const SizedBox(height: 10),
-          Flexible(
-            flex: 2,
-            child: SingleChildScrollView(child: details),
-          ),
+          Flexible(flex: 2, child: SingleChildScrollView(child: details)),
         ],
       ],
     );
@@ -543,7 +527,10 @@ class _CompareFullScreenPage extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.all(12),
                 children: <Widget>[
-                  SizedBox(height: constraints.maxHeight * 0.45, child: leftPane),
+                  SizedBox(
+                    height: constraints.maxHeight * 0.45,
+                    child: leftPane,
+                  ),
                   const SizedBox(height: 12),
                   SizedBox(
                     height: constraints.maxHeight * 0.45,

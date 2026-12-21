@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:er_pmis_mobile/src/app/theme/app_theme.dart';
 import 'package:er_pmis_mobile/src/core/widgets/paged_table_column.dart';
 import 'package:er_pmis_mobile/src/features/rfi/domain/entities/rfi_assign_executive.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 class RfiAssignExecutiveTable extends StatelessWidget {
   const RfiAssignExecutiveTable({
@@ -221,14 +222,7 @@ class _DataRow extends StatelessWidget {
                       ? null
                       : () => onDelete(row),
                   child: deletingId != null && deletingId == row.id
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
+                      ? AppSmallLoader.onDark(size: 14)
                       : const Text('Delete'),
                 ),
               ),

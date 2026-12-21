@@ -14,6 +14,7 @@ import 'package:er_pmis_mobile/src/features/rfi/domain/entities/rfi_reference.da
 import 'package:er_pmis_mobile/src/features/rfi/presentation/providers/rfi_reference_provider.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_content_loader.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_reference_table.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 class RfiReferenceView extends ConsumerStatefulWidget {
   const RfiReferenceView({super.key, this.showTitle = true});
@@ -1906,16 +1907,7 @@ class _DeleteButton extends StatelessWidget {
         ),
       ),
       onPressed: onPressed,
-      child: busy
-          ? const SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Colors.white,
-              ),
-            )
-          : Text(label),
+      child: busy ? AppSmallLoader.onDark(size: 14) : Text(label),
     );
   }
 }

@@ -12,7 +12,7 @@ void main() {
       expect(
         validateDesignForm(
           projectId: '',
-          approvingRailwayId: 'SWR',
+          approvingRailwayId: 'ER',
           structureTypeId: 'Minor Bridge',
           structureId: '56',
           drawingTypeId: 'GAD',
@@ -38,7 +38,7 @@ void main() {
       expect(
         validateDesignForm(
           projectId: 'P04',
-          approvingRailwayId: 'SWR',
+          approvingRailwayId: 'ER',
           structureTypeId: '',
           structureId: '56',
           drawingTypeId: 'GAD',
@@ -51,7 +51,7 @@ void main() {
       expect(
         validateDesignForm(
           projectId: 'P04',
-          approvingRailwayId: 'SWR',
+          approvingRailwayId: 'ER',
           structureTypeId: 'Minor Bridge',
           structureId: '',
           drawingTypeId: 'GAD',
@@ -64,7 +64,7 @@ void main() {
       expect(
         validateDesignForm(
           projectId: 'P04',
-          approvingRailwayId: 'SWR',
+          approvingRailwayId: 'ER',
           structureTypeId: 'Minor Bridge',
           structureId: '56',
           drawingTypeId: '',
@@ -80,7 +80,7 @@ void main() {
       expect(
         validateDesignForm(
           projectId: 'P04',
-          approvingRailwayId: 'SWR',
+          approvingRailwayId: 'ER',
           structureTypeId: 'Minor Bridge',
           structureId: '56',
           drawingTypeId: 'GAD',
@@ -93,7 +93,7 @@ void main() {
       expect(
         validateDesignForm(
           projectId: 'P04',
-          approvingRailwayId: 'SWR',
+          approvingRailwayId: 'ER',
           structureTypeId: 'Minor Bridge',
           structureId: '56',
           drawingTypeId: 'GAD',
@@ -106,7 +106,7 @@ void main() {
       expect(
         validateDesignForm(
           projectId: 'P04',
-          approvingRailwayId: 'SWR',
+          approvingRailwayId: 'ER',
           structureTypeId: 'Minor Bridge',
           structureId: '56',
           drawingTypeId: 'GAD',
@@ -119,7 +119,7 @@ void main() {
       expect(
         validateDesignForm(
           projectId: 'P04',
-          approvingRailwayId: 'SWR',
+          approvingRailwayId: 'ER',
           structureTypeId: 'Minor Bridge',
           structureId: '56',
           drawingTypeId: 'GAD',
@@ -132,7 +132,7 @@ void main() {
       expect(
         validateDesignForm(
           projectId: 'P04',
-          approvingRailwayId: 'SWR',
+          approvingRailwayId: 'ER',
           structureTypeId: 'Minor Bridge',
           structureId: '56',
           drawingTypeId: 'GAD',
@@ -148,7 +148,7 @@ void main() {
       expect(
         validateDesignForm(
           projectId: 'P04',
-          approvingRailwayId: 'SWR',
+          approvingRailwayId: 'ER',
           structureTypeId: 'Minor Bridge',
           structureId: '56 (RCC Box)',
           drawingTypeId: 'GAD of Bridges - New Lines',

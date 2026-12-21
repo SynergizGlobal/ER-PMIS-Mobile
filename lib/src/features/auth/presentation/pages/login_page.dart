@@ -11,7 +11,7 @@ import 'package:er_pmis_mobile/src/core/constants/app_version.dart';
 import 'package:er_pmis_mobile/src/core/result/failure.dart';
 import 'package:er_pmis_mobile/src/core/widgets/app_button_lottie.dart';
 import 'package:er_pmis_mobile/src/core/widgets/app_dialog.dart';
-import 'package:er_pmis_mobile/src/core/widgets/swr_logo.dart';
+import 'package:er_pmis_mobile/src/core/widgets/er_logo.dart';
 import 'package:er_pmis_mobile/src/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:er_pmis_mobile/src/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:er_pmis_mobile/src/features/auth/presentation/pages/forgot_password_page.dart';
@@ -220,9 +220,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                         shape: CircleBorder(),
                                         child: Padding(
                                           padding: EdgeInsets.all(3),
-                                          child: SwrLogo(
+                                          child: ErLogo(
                                             size: 84,
                                             circular: true,
+                                            variant: ErLogoVariant.railway,
                                           ),
                                         ),
                                       ),

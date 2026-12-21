@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
 	<key>API_KEY</key>
-	<string>AIzaSyAuh-VnbzfR78RXDjZ3ABcTPH3-w6YUnQQ</string>
+	<string>AIzaSyCQ7OwU96BLW4vMFNoxYUI8JsENhwUw-X4</string>
 	<key>GCM_SENDER_ID</key>
-	<string>945704282160</string>
+	<string>139767808493</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
 	<string>com.synergiz.erpmismobile</string>
 	<key>PROJECT_ID</key>
-	<string>swrpmismobile</string>
+	<string>er---pmis</string>
 	<key>STORAGE_BUCKET</key>
-	<string>swrpmismobile.firebasestorage.app</string>
+	<string>er---pmis.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -25,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:945704282160:ios:8bad771f27f57bf208e5f5</string>
+	<string>1:139767808493:ios:9062bfadd9a728a6f3a7e4</string>
 </dict>
 </plist>

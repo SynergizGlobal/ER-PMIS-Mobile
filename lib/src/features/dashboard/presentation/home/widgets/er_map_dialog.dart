@@ -7,23 +7,23 @@ import 'package:er_pmis_mobile/src/core/constants/api_hosts.dart';
 import 'package:er_pmis_mobile/src/core/network/user_friendly_error_message.dart';
 import 'package:er_pmis_mobile/src/core/widgets/app_fullscreen_loader.dart';
 
-Future<void> showSwrMapDialog(BuildContext context) {
+Future<void> showErMapDialog(BuildContext context) {
   return showDialog<void>(
     context: context,
     useRootNavigator: true,
     barrierDismissible: true,
-    builder: (BuildContext context) => const SwrMapDialog(),
+    builder: (BuildContext context) => const ErMapDialog(),
   );
 }
 
-class SwrMapDialog extends StatefulWidget {
-  const SwrMapDialog({super.key});
+class ErMapDialog extends StatefulWidget {
+  const ErMapDialog({super.key});
 
   @override
-  State<SwrMapDialog> createState() => _SwrMapDialogState();
+  State<ErMapDialog> createState() => _ErMapDialogState();
 }
 
-class _SwrMapDialogState extends State<SwrMapDialog> {
+class _ErMapDialogState extends State<ErMapDialog> {
   static const double _zoomStep = 1.25;
 
   PdfControllerPinch? _controller;

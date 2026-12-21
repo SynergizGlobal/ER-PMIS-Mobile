@@ -16,6 +16,7 @@ import 'package:er_pmis_mobile/src/features/rfi/domain/entities/rfi_validation_r
 import 'package:er_pmis_mobile/src/features/rfi/domain/rfi_log_links.dart';
 import 'package:er_pmis_mobile/src/features/rfi/domain/rfi_stored_file.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_content_loader.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 final rfiValidationStoredFileProvider = FutureProvider.autoDispose
     .family<Uint8List, String>((Ref ref, String path) {
@@ -230,14 +231,7 @@ class _RfiValidationPreviewPageState
                         ? null
                         : _downloadPdf,
                     child: _busyPdf
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
+                        ? AppSmallLoader.onDark(size: 18)
                         : const Text('Download PDF'),
                   ),
                 ],
@@ -668,13 +662,7 @@ class _ValidationImageThumb extends ConsumerWidget {
         : null;
     const double size = 96;
     final Widget content = image.isLoading
-        ? const Center(
-            child: SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          )
+        ? const Center(child: AppSmallLoader(size: 20))
         : bytes != null
         ? Image.memory(
             bytes,
@@ -833,7 +821,7 @@ class _EmbeddedPdfCardState extends State<_EmbeddedPdfCard> {
     if (_loading) {
       return const SizedBox(
         height: 120,
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: AppSmallLoader(size: 36)),
       );
     }
     if (_error != null ||

@@ -16,7 +16,7 @@ class SessionCookieManager {
   static Future<SessionCookieManager> create() async {
     final Directory appDocDir = await getApplicationDocumentsDirectory();
     final String cookiePath =
-        '${appDocDir.path}/swr_pmis_cookies_${Environment.current.name}';
+        '${appDocDir.path}/er_pmis_cookies_${Environment.current.name}';
     final PersistCookieJar jar = PersistCookieJar(
       ignoreExpires: false,
       storage: FileStorage(cookiePath),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:er_pmis_mobile/src/app/theme/app_theme.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 /// Tracks whether a busy dialog is actually on screen so [hide] never pops
 /// the underlying report page by mistake.
@@ -171,14 +172,7 @@ class ReportBusyDialog extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: SizedBox(
-                width: 28,
-                height: 28,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  color: colors.primary,
-                ),
-              ),
+              child: AppSmallLoader(size: 28),
             ),
             const SizedBox(height: 18),
             Text(

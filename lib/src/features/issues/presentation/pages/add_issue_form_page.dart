@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:er_pmis_mobile/src/app/theme/app_theme.dart';
 import 'package:er_pmis_mobile/src/core/network/user_friendly_error_message.dart';
 import 'package:er_pmis_mobile/src/core/widgets/app_button_lottie.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 import 'package:er_pmis_mobile/src/core/widgets/app_dialog.dart';
 import 'package:er_pmis_mobile/src/core/widgets/app_fullscreen_loader.dart';
 import 'package:er_pmis_mobile/src/features/auth/domain/entities/auth_session.dart';
@@ -990,7 +991,7 @@ class _AddIssueFormPageState extends ConsumerState<AddIssueFormPage> {
           return 'Please select an assigned date.';
         }
         if (_responsibleId.isEmpty) {
-          return 'Please select a responsible person from SWR.';
+          return 'Please select a responsible person from ER.';
         }
       }
       if (statusLower == 'escalated') {
@@ -1674,7 +1675,7 @@ class _AddIssueFormPageState extends ConsumerState<AddIssueFormPage> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: _dropdown(
-                              label: 'Responsible Person (SWR) *',
+                              label: 'Responsible Person (ER) *',
                               options: _withId(
                                 _master.responsiblePersons,
                                 _responsibleId,
@@ -1905,7 +1906,7 @@ class _AddIssueFormPageState extends ConsumerState<AddIssueFormPage> {
                 child: Row(
                   children: <Widget>[
                     isDownloading
-                        ? const AppButtonLoader.navy(height: 14)
+                        ? const AppSmallLoader(size: 16)
                         : Icon(
                             row.issueFileId.isEmpty
                                 ? Icons.upload_file_rounded
@@ -1981,7 +1982,7 @@ class _AddIssueFormPageState extends ConsumerState<AddIssueFormPage> {
                 ),
                 onPressed: _busy ? null : () => _verify(approve: true),
                 icon: _verifying
-                    ? const AppButtonLoader.navy(height: 16)
+                    ? const AppButtonLoader.white(height: 16)
                     : const Icon(Icons.check_rounded, size: 18),
                 label: const Text('Approve'),
               ),
@@ -2015,7 +2016,7 @@ class _AddIssueFormPageState extends ConsumerState<AddIssueFormPage> {
               child: FilledButton(
                 onPressed: _busy ? null : _submit,
                 child: _saving
-                    ? const AppButtonLoader.navy(height: 16)
+                    ? const AppButtonLoader.white(height: 16)
                     : Text(_editing ? 'Update' : 'Add'),
               ),
             ),

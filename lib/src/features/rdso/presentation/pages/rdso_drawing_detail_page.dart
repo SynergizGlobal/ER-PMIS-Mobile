@@ -11,6 +11,7 @@ import 'package:er_pmis_mobile/src/features/rdso/presentation/widgets/rdso_drawi
 import 'package:er_pmis_mobile/src/features/rdso/presentation/widgets/rdso_library_dialogs.dart';
 import 'package:er_pmis_mobile/src/features/rdso/presentation/widgets/rdso_open_file.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_content_loader.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 class RdsoDrawingDetailPage extends ConsumerStatefulWidget {
   const RdsoDrawingDetailPage({super.key, required this.drawing});
@@ -28,8 +29,7 @@ class RdsoDrawingDetailPage extends ConsumerStatefulWidget {
       _RdsoDrawingDetailPageState();
 }
 
-class _RdsoDrawingDetailPageState
-    extends ConsumerState<RdsoDrawingDetailPage> {
+class _RdsoDrawingDetailPageState extends ConsumerState<RdsoDrawingDetailPage> {
   final TextEditingController _postContent = TextEditingController();
   String _postType = 'comment';
   String? _busyFileId;
@@ -107,7 +107,9 @@ class _RdsoDrawingDetailPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(drawing.drawingKey.isEmpty ? 'Drawing' : drawing.drawingKey),
+        title: Text(
+          drawing.drawingKey.isEmpty ? 'Drawing' : drawing.drawingKey,
+        ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.pop(),
@@ -124,9 +126,7 @@ class _RdsoDrawingDetailPageState
                 onPressed: () => context.pop(),
                 icon: const Icon(Icons.arrow_back_rounded, size: 18),
                 label: const Text('Back to Library'),
-                style: TextButton.styleFrom(
-                  alignment: Alignment.centerLeft,
-                ),
+                style: TextButton.styleFrom(alignment: Alignment.centerLeft),
               ),
               const SizedBox(height: 8),
               Text(
@@ -148,9 +148,9 @@ class _RdsoDrawingDetailPageState
               const SizedBox(height: 20),
               Text(
                 'Files',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
               Material(
@@ -180,22 +180,20 @@ class _RdsoDrawingDetailPageState
               const SizedBox(height: 24),
               Text(
                 'Comments & Feedback',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
               if (state.posts.isEmpty)
                 Text(
                   'No comments yet.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: palette.mutedText,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(color: palette.mutedText),
                 )
               else
-                ...state.posts.map(
-                  (RdsoPost post) => _PostTile(post: post),
-                ),
+                ...state.posts.map((RdsoPost post) => _PostTile(post: post)),
               const SizedBox(height: 16),
               SegmentedButton<String>(
                 segments: const <ButtonSegment<String>>[
@@ -231,11 +229,7 @@ class _RdsoDrawingDetailPageState
                 child: FilledButton(
                   onPressed: state.posting ? null : _submitPost,
                   child: state.posting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                      ? AppSmallLoader.onDark(size: 18)
                       : const Text('Post'),
                 ),
               ),
@@ -300,9 +294,9 @@ class _PostTile extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   post.author,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ],
               const SizedBox(height: 8),

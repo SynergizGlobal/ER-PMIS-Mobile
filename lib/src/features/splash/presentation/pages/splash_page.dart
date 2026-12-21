@@ -7,18 +7,18 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:er_pmis_mobile/src/app/theme/app_theme.dart';
 import 'package:er_pmis_mobile/src/core/constants/app_assets.dart';
-import 'package:er_pmis_mobile/src/core/widgets/swr_logo.dart';
+import 'package:er_pmis_mobile/src/core/widgets/er_logo.dart';
 import 'package:er_pmis_mobile/src/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:er_pmis_mobile/src/features/auth/presentation/pages/login_page.dart';
 import 'package:er_pmis_mobile/src/features/dashboard/presentation/home/home_page.dart';
 
 /// Flutter splash shown after the native launch screen.
 ///
-/// Plays [AppAssets.splashLottie] for at least one full cycle while auth
+/// Plays [AppAssets.splashOnDarkLottie] for at least one full cycle while auth
 /// bootstrap runs, then routes to login or home.
 ///
-/// Important: do **not** show [SwrLogo] while the composition is still loading.
-/// That seal is the same mark as the launcher icon, so showing it while the
+/// Important: do **not** show [ErLogo] while the composition is still loading.
+/// That train mark is the same as the launcher icon, so showing it while the
 /// Lottie is still loading looks like the animation never ran.
 class SplashPage extends ConsumerStatefulWidget {
   const SplashPage({super.key});
@@ -26,8 +26,8 @@ class SplashPage extends ConsumerStatefulWidget {
   static const String routeName = 'splash';
   static const String routePath = '/splash';
 
-  /// Matches [train-check-logo.json] (240 frames @ 60fps).
-  static const Duration animationDuration = Duration(seconds: 4);
+  /// Matches [er_pmis_splash_on_dark.json] (120 frames @ 60fps).
+  static const Duration animationDuration = Duration(seconds: 2);
 
   /// Used when Lottie fails so the splash still feels intentional.
   static const Duration fallbackMinDuration = Duration(milliseconds: 1200);
@@ -63,9 +63,10 @@ class _SplashPageState extends ConsumerState<SplashPage>
     final Future<void> visualFuture = _prepareAndPlayVisual();
 
     try {
-      await Future.wait<void>(
-        <Future<void>>[authFuture, visualFuture],
-      ).timeout(SplashPage.overallTimeout);
+      await Future.wait<void>(<Future<void>>[
+        authFuture,
+        visualFuture,
+      ]).timeout(SplashPage.overallTimeout);
     } catch (_) {
       // Always leave splash even if Lottie/auth never settle.
     }
@@ -86,14 +87,13 @@ class _SplashPageState extends ConsumerState<SplashPage>
   Future<void> _prepareAndPlayVisual() async {
     try {
       final LottieComposition composition = await AssetLottie(
-        AppAssets.splashLottie,
+        AppAssets.splashOnDarkLottie,
       ).load().timeout(const Duration(seconds: 5));
       if (!mounted) {
         return;
       }
 
-      final Duration playDuration =
-          composition.duration <= Duration.zero
+      final Duration playDuration = composition.duration <= Duration.zero
           ? SplashPage.animationDuration
           : composition.duration;
 
@@ -110,9 +110,9 @@ class _SplashPageState extends ConsumerState<SplashPage>
       }
 
       _lottieController.reset();
-      await _lottieController
-          .forward()
-          .timeout(playDuration + const Duration(seconds: 2));
+      await _lottieController.forward().timeout(
+        playDuration + const Duration(seconds: 2),
+      );
     } catch (error, stackTrace) {
       debugPrint('Splash Lottie failed: $error\n$stackTrace');
       if (!mounted) {
@@ -131,8 +131,7 @@ class _SplashPageState extends ConsumerState<SplashPage>
       return;
     }
     _navigated = true;
-    final bool loggedIn =
-        ref.read(authControllerProvider).valueOrNull != null;
+    final bool loggedIn = ref.read(authControllerProvider).valueOrNull != null;
     if (loggedIn) {
       context.goNamed(HomePage.routeName);
     } else {
@@ -168,7 +167,7 @@ class _SplashPageState extends ConsumerState<SplashPage>
 
   Widget _buildSplashVisual() {
     if (_lottieFailed) {
-      return const SwrLogo(size: 168, variant: SwrLogoVariant.full);
+      return const ErLogo(size: 168, variant: ErLogoVariant.full);
     }
 
     final LottieComposition? composition = _composition;

@@ -53,7 +53,7 @@ class AuthController extends StateNotifier<AsyncValue<AuthSession?>> {
   void _syncAuthToken(AuthSession? session) {
     final String token = session?.token.trim() ?? '';
     _ref.read(authTokenProvider.notifier).state = token.isEmpty ? null : token;
-    _ref.read(swrSessionActiveProvider.notifier).state = session != null;
+    _ref.read(sessionActiveProvider.notifier).state = session != null;
   }
 
   void _syncDeviceTokens() {

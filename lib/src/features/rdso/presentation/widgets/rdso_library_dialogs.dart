@@ -7,6 +7,7 @@ import 'package:er_pmis_mobile/src/core/widgets/app_dialog.dart';
 import 'package:er_pmis_mobile/src/features/rdso/data/datasources/rdso_remote_data_source.dart';
 import 'package:er_pmis_mobile/src/features/rdso/domain/rdso_list.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_content_loader.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 Future<void> showRdsoSendMailDialog({
   required BuildContext context,
@@ -113,11 +114,7 @@ Future<void> showRdsoSendMailDialog({
                           }
                         },
                   child: sending
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                      ? AppSmallLoader.onDark(size: 18)
                       : const Text('Send'),
                 ),
               ],
@@ -205,7 +202,9 @@ class _ImportStatusDialogState extends ConsumerState<_ImportStatusDialog> {
         context: context,
         builder: (BuildContext context) {
           final String body = logs.trim().isEmpty
-              ? (run.logTail.trim().isEmpty ? 'No logs available.' : run.logTail)
+              ? (run.logTail.trim().isEmpty
+                    ? 'No logs available.'
+                    : run.logTail)
               : logs;
           return AlertDialog(
             title: Text('Run ${run.id} logs'),
@@ -214,9 +213,9 @@ class _ImportStatusDialogState extends ConsumerState<_ImportStatusDialog> {
               child: SingleChildScrollView(
                 child: SelectableText(
                   body,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontFamily: 'monospace',
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
                 ),
               ),
             ),
@@ -298,8 +297,7 @@ class _ImportStatusDialogState extends ConsumerState<_ImportStatusDialog> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
-    final double maxListHeight =
-        MediaQuery.sizeOf(context).height * 0.52;
+    final double maxListHeight = MediaQuery.sizeOf(context).height * 0.52;
 
     return AlertDialog(
       title: const Text('Import Status'),
@@ -470,14 +468,7 @@ class _ImportRunCard extends StatelessWidget {
                     ),
                     onPressed: cancelDisabled ? null : onCancel,
                     child: cancelling
-                        ? SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: colors.error,
-                            ),
-                          )
+                        ? AppSmallLoader(size: 16)
                         : const Text('Cancel'),
                   ),
               ],
@@ -509,10 +500,7 @@ class _RunMetaRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          SizedBox(
-            width: 58,
-            child: Text(label, style: labelStyle),
-          ),
+          SizedBox(width: 58, child: Text(label, style: labelStyle)),
           Expanded(child: Text(value, style: valueStyle)),
         ],
       ),
@@ -562,8 +550,7 @@ class _RunStatusStyle {
 }
 
 _RunStatusStyle _runStatusStyle(String rawStatus, ColorScheme colors) {
-  final String normalized =
-      rawStatus.trim().toLowerCase().replaceAll('-', '_');
+  final String normalized = rawStatus.trim().toLowerCase().replaceAll('-', '_');
   final String label = rawStatus.trim().isEmpty
       ? 'Unknown'
       : rawStatus.trim().replaceAll('_', ' ');

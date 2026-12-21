@@ -1,5 +1,3 @@
-import 'dart:async' show Completer;
-
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -7,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:er_pmis_mobile/src/app/theme/app_theme.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_fullscreen_loader.dart';
 import 'package:er_pmis_mobile/src/features/rfi/data/datasources/quality_rfi_remote_data_source.dart';
 import 'package:er_pmis_mobile/src/features/rfi/domain/quality_rfi_form.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/quality_rfi_form_page.dart';
@@ -18,8 +17,8 @@ class _FakeSource extends QualityRfiRemoteDataSource {
       QualityRfiOption(id: 'P04', label: 'Project 4'),
     ],
     Completer<void>? projectsGate,
-  })  : projectsGate = projectsGate ?? (Completer<void>()..complete()),
-        super(Dio());
+  }) : projectsGate = projectsGate ?? (Completer<void>()..complete()),
+       super(Dio());
 
   final bool throwOnBootstrap;
   final List<QualityRfiOption> projects;
@@ -46,9 +45,7 @@ class _FakeSource extends QualityRfiRemoteDataSource {
 
   @override
   Future<List<QualityRfiOption>> fetchContracts(String projectId) async =>
-      const <QualityRfiOption>[
-        QualityRfiOption(id: 'C1', label: 'Contract 1'),
-      ];
+      const <QualityRfiOption>[QualityRfiOption(id: 'C1', label: 'Contract 1')];
 
   @override
   Future<List<QualityRfiOption>> fetchStructureTypes(String contractId) async =>
@@ -60,22 +57,19 @@ class _FakeSource extends QualityRfiRemoteDataSource {
   Future<List<QualityRfiOption>> fetchStructures({
     required String contractId,
     required String structureType,
-  }) async =>
-      const <QualityRfiOption>[
-        QualityRfiOption(id: '7370', label: '22 DN'),
-      ];
+  }) async => const <QualityRfiOption>[
+    QualityRfiOption(id: '7370', label: '22 DN'),
+  ];
 
   @override
-  Future<List<QualityRfiOption>> fetchRepresentatives(String contractId) async =>
-      const <QualityRfiOption>[
-        QualityRfiOption(id: 'U1', label: 'Rep'),
-      ];
+  Future<List<QualityRfiOption>> fetchRepresentatives(
+    String contractId,
+  ) async => const <QualityRfiOption>[QualityRfiOption(id: 'U1', label: 'Rep')];
 
   @override
   Future<List<QualityRfiOption>> fetchEnclosures(
     List<String> rfiDescriptionLabels,
-  ) async =>
-      const <QualityRfiOption>[];
+  ) async => const <QualityRfiOption>[];
 
   @override
   Future<QualityRfiDetail> fetchDetail(int id) async {
@@ -112,10 +106,7 @@ Widget _app(Widget home, {_FakeSource? source}) {
         source ?? _FakeSource(),
       ),
     ],
-    child: MaterialApp(
-      theme: AppTheme.light,
-      home: home,
-    ),
+    child: MaterialApp(theme: AppTheme.light, home: home),
   );
 }
 
@@ -133,8 +124,8 @@ List<FlutterErrorDetails> _captureDropdownAsserts() {
 bool _hasDropdownAssert(List<FlutterErrorDetails> errors) {
   return errors.any(
     (FlutterErrorDetails e) => e.exceptionAsString().contains(
-          'There should be exactly one item with [DropdownButton]',
-        ),
+      'There should be exactly one item with [DropdownButton]',
+    ),
   );
 }
 
@@ -157,14 +148,11 @@ void main() {
   ) async {
     final Completer<void> gate = Completer<void>();
     await tester.pumpWidget(
-      _app(
-        const QualityRfiFormPage(),
-        source: _FakeSource(projectsGate: gate),
-      ),
+      _app(const QualityRfiFormPage(), source: _FakeSource(projectsGate: gate)),
     );
     await tester.pump();
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppFullscreenLoader), findsOneWidget);
     expect(find.textContaining('Project'), findsNothing);
     gate.complete();
     await tester.pumpAndSettle();

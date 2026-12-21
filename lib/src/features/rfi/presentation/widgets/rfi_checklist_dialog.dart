@@ -7,6 +7,8 @@ import 'package:er_pmis_mobile/src/features/rfi/domain/rfi_uploaded_by.dart';
 import 'package:er_pmis_mobile/src/features/rfi/domain/rfi_user_role.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/providers/rfi_inspection_flow_provider.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/rfi_inspection_errors.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_fullscreen_loader.dart';
 
 Future<void> showRfiChecklistDialog({
   required BuildContext context,
@@ -244,7 +246,7 @@ class _RfiChecklistDialogState extends State<_RfiChecklistDialog> {
               ),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const AppFullscreenLoader()
                   : _error != null
                   ? Center(
                       child: Padding(
@@ -358,11 +360,7 @@ class _RfiChecklistDialogState extends State<_RfiChecklistDialog> {
                         minimumSize: const Size(96, 44),
                       ),
                       child: _saving
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
+                          ? AppSmallLoader.onDark(size: 18)
                           : const Text('Submit'),
                     ),
                     const SizedBox(width: 12),

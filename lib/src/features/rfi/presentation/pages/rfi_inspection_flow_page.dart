@@ -22,6 +22,7 @@ import 'package:printing/printing.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_submit_progress_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 class RfiInspectionFlowPage extends ConsumerStatefulWidget {
   const RfiInspectionFlowPage({super.key, required this.args});
@@ -652,11 +653,7 @@ class _RfiInspectionFlowPageState extends ConsumerState<RfiInspectionFlowPage> {
                               }
                             },
                       icon: state.locationLoading
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
+                          ? AppSmallLoader(size: 18)
                           : const Icon(Icons.my_location),
                     ),
                   ],

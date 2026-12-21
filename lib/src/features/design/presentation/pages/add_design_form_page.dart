@@ -63,7 +63,7 @@ class _AddDesignFormPageState extends ConsumerState<AddDesignFormPage> {
   final TextEditingController _structureText = TextEditingController();
   final TextEditingController _drawingTitle = TextEditingController();
   final TextEditingController _agencyDrawingNo = TextEditingController();
-  final TextEditingController _swrDrawingNo = TextEditingController();
+  final TextEditingController _erDrawingNo = TextEditingController();
   final TextEditingController _divisionalDrawingNo = TextEditingController();
   final TextEditingController _hqDrawingNo = TextEditingController();
   final TextEditingController _remarks = TextEditingController();
@@ -113,7 +113,7 @@ class _AddDesignFormPageState extends ConsumerState<AddDesignFormPage> {
     _structureText.dispose();
     _drawingTitle.dispose();
     _agencyDrawingNo.dispose();
-    _swrDrawingNo.dispose();
+    _erDrawingNo.dispose();
     _divisionalDrawingNo.dispose();
     _hqDrawingNo.dispose();
     _remarks.dispose();
@@ -447,7 +447,7 @@ class _AddDesignFormPageState extends ConsumerState<AddDesignFormPage> {
                     maxLength: _titleMaxChars,
                   ),
                   _text(_agencyDrawingNo, label: 'Agency Drawing No'),
-                  _text(_swrDrawingNo, label: 'SWR Drawing No'),
+                  _text(_erDrawingNo, label: 'ER Drawing No'),
                   _text(_divisionalDrawingNo, label: 'Divisional Drawing No'),
                   _text(_hqDrawingNo, label: 'HQ Drawing No'),
                 ],

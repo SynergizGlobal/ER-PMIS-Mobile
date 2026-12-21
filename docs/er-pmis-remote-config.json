@@ -1,0 +1,70 @@
+{
+  "conditions": [],
+  "parameters": {
+    "update_check_enabled": {
+      "defaultValue": { "value": "true" },
+      "description": "Master switch for the in-app update check. Prod release builds only.",
+      "valueType": "BOOLEAN"
+    },
+    "min_version": {
+      "defaultValue": { "value": "1.0.0" },
+      "description": "Fallback minimum version. Below this, the app forces an update.",
+      "valueType": "STRING"
+    },
+    "latest_version": {
+      "defaultValue": { "value": "1.0.0" },
+      "description": "Fallback latest version. Below this, the app shows an optional update.",
+      "valueType": "STRING"
+    },
+    "min_version_android": {
+      "defaultValue": { "value": "" },
+      "description": "Android minimum version. Empty uses min_version.",
+      "valueType": "STRING"
+    },
+    "min_version_ios": {
+      "defaultValue": { "value": "" },
+      "description": "iOS minimum version. Empty uses min_version.",
+      "valueType": "STRING"
+    },
+    "latest_version_android": {
+      "defaultValue": { "value": "" },
+      "description": "Android latest version. Empty uses latest_version.",
+      "valueType": "STRING"
+    },
+    "latest_version_ios": {
+      "defaultValue": { "value": "" },
+      "description": "iOS latest version. Empty uses latest_version.",
+      "valueType": "STRING"
+    },
+    "optional_update_interval_hours": {
+      "defaultValue": { "value": "24" },
+      "description": "Hours before an optional update prompt can show again. Allowed range is 1 to 168.",
+      "valueType": "NUMBER"
+    },
+    "force_update_message": {
+      "defaultValue": { "value": "A required update is available. Please update ER-PMIS from the store to continue." },
+      "description": "Message shown when an update is required.",
+      "valueType": "STRING"
+    },
+    "optional_update_message": {
+      "defaultValue": { "value": "A new version of ER-PMIS is available with improvements and fixes." },
+      "description": "Message shown when an update is optional.",
+      "valueType": "STRING"
+    },
+    "android_store_url": {
+      "defaultValue": { "value": "" },
+      "description": "Android store URL. Empty uses the Play Store page for com.synergiz.er.pmis.",
+      "valueType": "STRING"
+    },
+    "ios_store_url": {
+      "defaultValue": { "value": "" },
+      "description": "iOS store URL. Empty uses ios_app_store_id when that is set.",
+      "valueType": "STRING"
+    },
+    "ios_app_store_id": {
+      "defaultValue": { "value": "" },
+      "description": "Numeric App Store id. Used to build https://apps.apple.com/app/id{id} when ios_store_url is empty.",
+      "valueType": "STRING"
+    }
+  }
+}

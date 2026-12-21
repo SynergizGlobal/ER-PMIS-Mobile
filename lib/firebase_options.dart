@@ -2,8 +2,7 @@ import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
-/// Default [FirebaseOptions] for Firebase project `swrpmismobile`.
-/// shortcut: this is still the SWR Firebase project, replace when an ER Firebase app exists.
+/// Default [FirebaseOptions] for Firebase project `er---pmis`.
 class DefaultFirebaseOptions {
   static bool get isConfigured => true;
 
@@ -29,19 +28,19 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyCni-El2sFul6YBbpl-L1yDMhvRS2fDT3s',
-    appId: '1:945704282160:android:55e294c022528c7c08e5f5',
-    messagingSenderId: '945704282160',
-    projectId: 'swrpmismobile',
-    storageBucket: 'swrpmismobile.firebasestorage.app',
+    apiKey: 'AIzaSyBwQk4ndi3Dbi1LE8wB5kIumbY86a24w4c',
+    appId: '1:139767808493:android:a5688714f64e857ef3a7e4',
+    messagingSenderId: '139767808493',
+    projectId: 'er---pmis',
+    storageBucket: 'er---pmis.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyAuh-VnbzfR78RXDjZ3ABcTPH3-w6YUnQQ',
-    appId: '1:945704282160:ios:8bad771f27f57bf208e5f5',
-    messagingSenderId: '945704282160',
-    projectId: 'swrpmismobile',
-    storageBucket: 'swrpmismobile.firebasestorage.app',
+    apiKey: 'AIzaSyCQ7OwU96BLW4vMFNoxYUI8JsENhwUw-X4',
+    appId: '1:139767808493:ios:9062bfadd9a728a6f3a7e4',
+    messagingSenderId: '139767808493',
+    projectId: 'er---pmis',
+    storageBucket: 'er---pmis.firebasestorage.app',
     iosBundleId: 'com.synergiz.erpmismobile',
   );
 }

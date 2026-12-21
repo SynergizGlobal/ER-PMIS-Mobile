@@ -134,7 +134,7 @@ Widget _wrap({
   return ProviderScope(
     overrides: <Override>[
       appConfigProvider.overrideWithValue(
-        const AppConfig(appName: 'SWR PMIS', baseUrl: 'https://example.com'),
+        const AppConfig(appName: 'ER-PMIS', baseUrl: 'https://example.com'),
       ),
       dioProvider.overrideWithValue(Dio()),
       issueRemoteDataSourceProvider.overrideWithValue(dataSource),
@@ -325,7 +325,7 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Assigned Date *'), findsOneWidget);
-      expect(find.text('Responsible Person (SWR) *'), findsOneWidget);
+      expect(find.text('Responsible Person (ER) *'), findsOneWidget);
       expect(find.text('Escalated Date *'), findsOneWidget);
       expect(find.text('Escalated To *'), findsOneWidget);
       expect(find.text('Resolved Date'), findsOneWidget);

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:er_pmis_mobile/src/app/theme/app_theme.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 import 'package:er_pmis_mobile/src/core/widgets/paged_table_column.dart';
 import 'package:er_pmis_mobile/src/features/rfi/domain/entities/rfi_log_row.dart';
 
@@ -236,14 +237,7 @@ class _LogDataRow extends StatelessWidget {
               visualDensity: VisualDensity.compact,
               onPressed: downloadingRow != null ? null : () => onDownload(row),
               icon: identical(downloadingRow, row)
-                  ? SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    )
+                  ? const AppSmallLoader(size: 18)
                   : const Icon(Icons.download_rounded, size: 20),
             ),
           ),

@@ -5,6 +5,7 @@ import 'package:er_pmis_mobile/src/app/theme/app_theme.dart';
 import 'package:er_pmis_mobile/src/core/widgets/paged_table_column.dart';
 import 'package:er_pmis_mobile/src/features/rdso/domain/rdso_list.dart';
 import 'package:er_pmis_mobile/src/features/rdso/domain/rdso_parse.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 /// Action cells: [minWidth] minus horizontal padding must fit two [_kTableActionButtonSize] icons.
 const double _kTableActionColumnMinWidth = 112;
@@ -187,11 +188,7 @@ class RdsoRevisionTable extends StatelessWidget {
       onDownload: onDownload,
       busyRow: busyRow,
     );
-    return _rdsoTableLayout(
-      context: context,
-      rows: rows,
-      columns: columns,
-    );
+    return _rdsoTableLayout(context: context, rows: rows, columns: columns);
   }
 }
 
@@ -334,22 +331,22 @@ class _DataRow extends StatelessWidget {
             border: Border(bottom: BorderSide(color: line)),
           ),
           child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          for (int i = 0; i < columns.length; i++)
-            SizedBox(
-              width: widths[i],
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: columns[i].label == 'Action'
-                      ? _kTableActionCellPadding
-                      : 12,
-                  vertical: 12,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              for (int i = 0; i < columns.length; i++)
+                SizedBox(
+                  width: widths[i],
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: columns[i].label == 'Action'
+                          ? _kTableActionCellPadding
+                          : 12,
+                      vertical: 12,
+                    ),
+                    child: _cell(context, columns[i], dark, i == 0),
+                  ),
                 ),
-                child: _cell(context, columns[i], dark, i == 0),
-              ),
-            ),
-        ],
+            ],
           ),
         ),
       ),
@@ -396,9 +393,9 @@ class _StatusBadge extends StatelessWidget {
     if (label.isEmpty) {
       return Text(
         '—',
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          fontWeight: FontWeight.w600,
-        ),
+        style: Theme.of(
+          context,
+        ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
       );
     }
     final AppPalette palette = AppPalette.of(context);
@@ -449,19 +446,15 @@ class _Actions extends StatelessWidget {
     if (!enabled) {
       return Text(
         '—',
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          fontWeight: FontWeight.w600,
-        ),
+        style: Theme.of(
+          context,
+        ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
       );
     }
     return Align(
       alignment: Alignment.centerLeft,
       child: busy
-          ? const SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
+          ? AppSmallLoader(size: 22)
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
@@ -509,11 +502,7 @@ class _TableIconAction extends StatelessWidget {
         height: _kTableActionButtonSize.height,
       ),
       onPressed: onPressed,
-      icon: Icon(
-        icon,
-        size: 18,
-        color: Theme.of(context).colorScheme.primary,
-      ),
+      icon: Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
     );
   }
 }

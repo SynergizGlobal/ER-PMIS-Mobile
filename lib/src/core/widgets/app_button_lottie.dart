@@ -12,25 +12,20 @@ enum AppButtonLottieTone {
 }
 
 /// Visual phase for async submit buttons.
-enum AppButtonPhase {
-  idle,
-  loading,
-  success,
-}
+enum AppButtonPhase { idle, loading, success }
 
 /// Shared timings for button Lottie success hold-before-navigate.
 abstract final class AppButtonLottie {
-  /// Matches [loader-success-*.json] (~0.9s) with a short tail.
-  static const Duration successHold = Duration(milliseconds: 950);
+  /// Matches [er_pmis_success.json] (60 frames @ 60fps) with a short tail.
+  static const Duration successHold = Duration(milliseconds: 1050);
+
+  /// Native canvas is 160×48.
+  static const double loaderAspect = 160 / 48;
 }
 
 /// Looping compact loader for button children.
 class AppButtonLoader extends StatelessWidget {
-  const AppButtonLoader({
-    super.key,
-    required this.tone,
-    this.height = 22,
-  });
+  const AppButtonLoader({super.key, required this.tone, this.height = 22});
 
   const AppButtonLoader.white({super.key, this.height = 22})
     : tone = AppButtonLottieTone.white;
@@ -41,24 +36,27 @@ class AppButtonLoader extends StatelessWidget {
   final AppButtonLottieTone tone;
   final double height;
 
-  String get _asset => switch (tone) {
-    AppButtonLottieTone.white => AppAssets.loaderButtonWhiteLottie,
-    AppButtonLottieTone.navy => AppAssets.loaderButtonNavyLottie,
-  };
+  bool _onDark(BuildContext context) {
+    if (tone == AppButtonLottieTone.white) {
+      return true;
+    }
+    return Theme.of(context).brightness == Brightness.dark;
+  }
 
-  Color get _fallbackColor => switch (tone) {
-    AppButtonLottieTone.white => Colors.white,
-    AppButtonLottieTone.navy => const Color(0xFF0B2F63),
-  };
+  Color _fallbackColor(BuildContext context) =>
+      _onDark(context) ? Colors.white : const Color(0xFF0B2F63);
 
   @override
   Widget build(BuildContext context) {
-    final double width = height * 3;
+    final bool onDark = _onDark(context);
+    final double width = height * AppButtonLottie.loaderAspect;
     return SizedBox(
       width: width,
       height: height,
       child: Lottie.asset(
-        _asset,
+        onDark
+            ? AppAssets.loaderButtonWhiteLottie
+            : AppAssets.loaderButtonNavyLottie,
         width: width,
         height: height,
         fit: BoxFit.contain,
@@ -67,18 +65,18 @@ class AppButtonLoader extends StatelessWidget {
         addRepaintBoundary: true,
         errorBuilder:
             (BuildContext context, Object error, StackTrace? stackTrace) {
-          debugPrint('Button loader Lottie failed: $error\n$stackTrace');
-          return Center(
-            child: SizedBox(
-              width: height,
-              height: height,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.2,
-                color: _fallbackColor,
-              ),
-            ),
-          );
-        },
+              debugPrint('Button loader Lottie failed: $error\n$stackTrace');
+              return Center(
+                child: SizedBox(
+                  width: height,
+                  height: height,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: _fallbackColor(context),
+                  ),
+                ),
+              );
+            },
       ),
     );
   }
@@ -86,11 +84,7 @@ class AppButtonLoader extends StatelessWidget {
 
 /// One-shot success flash for button children (does not loop).
 class AppButtonSuccess extends StatelessWidget {
-  const AppButtonSuccess({
-    super.key,
-    required this.tone,
-    this.height = 22,
-  });
+  const AppButtonSuccess({super.key, required this.tone, this.height = 22});
 
   const AppButtonSuccess.white({super.key, this.height = 22})
     : tone = AppButtonLottieTone.white;
@@ -101,11 +95,6 @@ class AppButtonSuccess extends StatelessWidget {
   final AppButtonLottieTone tone;
   final double height;
 
-  String get _asset => switch (tone) {
-    AppButtonLottieTone.white => AppAssets.loaderSuccessWhiteLottie,
-    AppButtonLottieTone.navy => AppAssets.loaderSuccessNavyLottie,
-  };
-
   Color get _fallbackColor => switch (tone) {
     AppButtonLottieTone.white => Colors.white,
     AppButtonLottieTone.navy => const Color(0xFF0B2F63),
@@ -113,13 +102,12 @@ class AppButtonSuccess extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double width = height * 3;
     return SizedBox(
-      width: width,
+      width: height,
       height: height,
       child: Lottie.asset(
-        _asset,
-        width: width,
+        AppAssets.loaderSuccessLottie,
+        width: height,
         height: height,
         fit: BoxFit.contain,
         repeat: false,
@@ -127,9 +115,13 @@ class AppButtonSuccess extends StatelessWidget {
         addRepaintBoundary: true,
         errorBuilder:
             (BuildContext context, Object error, StackTrace? stackTrace) {
-          debugPrint('Button success Lottie failed: $error\n$stackTrace');
-          return Icon(Icons.check_rounded, size: height, color: _fallbackColor);
-        },
+              debugPrint('Button success Lottie failed: $error\n$stackTrace');
+              return Icon(
+                Icons.check_rounded,
+                size: height,
+                color: _fallbackColor,
+              );
+            },
       ),
     );
   }

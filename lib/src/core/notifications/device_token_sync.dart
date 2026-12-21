@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:er_pmis_mobile/src/core/notifications/device_id_store.dart';
 import 'package:er_pmis_mobile/src/core/notifications/device_token_payload.dart';
 import 'package:er_pmis_mobile/src/core/notifications/fcm_messaging_service.dart';
-import 'package:er_pmis_mobile/src/core/notifications/swr_device_token_data_source.dart';
+import 'package:er_pmis_mobile/src/core/notifications/device_token_data_source.dart';
 import 'package:er_pmis_mobile/src/features/auth/presentation/providers/auth_token_provider.dart';
 
 /// Registers / deactivates FCM tokens when the session is ready.
@@ -23,8 +23,8 @@ class DeviceTokenSync {
 
   FcmMessagingService get _fcm => _ref.read(fcmMessagingServiceProvider);
 
-  SwrDeviceTokenDataSource get _remote =>
-      _ref.read(swrDeviceTokenDataSourceProvider);
+  DeviceTokenDataSource get _remote =>
+      _ref.read(deviceTokenDataSourceProvider);
 
   /// All callers share one in-flight init so nobody skips ahead of register.
   Future<void> ensureFcmReady() async {
@@ -71,7 +71,7 @@ class DeviceTokenSync {
   }) async {
     try {
       await ensureFcmReady();
-      final bool sessionActive = _ref.read(swrSessionActiveProvider);
+      final bool sessionActive = _ref.read(sessionActiveProvider);
       if (!force && !sessionActive) {
         if (kDebugMode) {
           debugPrint('FCM register skipped: session inactive');
@@ -115,7 +115,7 @@ class DeviceTokenSync {
       }
       await _remote.deactivate(deviceId: deviceId);
       if (kDebugMode) {
-        debugPrint('FCM device deactivated on SWR');
+        debugPrint('FCM device deactivated on ER PMIS');
       }
     } catch (error, stack) {
       if (kDebugMode) {

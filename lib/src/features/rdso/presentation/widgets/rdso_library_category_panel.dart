@@ -4,6 +4,7 @@ import 'package:er_pmis_mobile/src/core/network/user_friendly_error_message.dart
 import 'package:er_pmis_mobile/src/app/theme/app_theme.dart';
 import 'package:er_pmis_mobile/src/features/rdso/domain/rdso_list.dart';
 import 'package:er_pmis_mobile/src/features/rdso/presentation/providers/rdso_library_provider.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 /// Side panel / drawer content: expandable category → subhead browser.
 class RdsoLibraryCategoryPanel extends StatefulWidget {
@@ -114,9 +115,7 @@ class _RdsoLibraryCategoryPanelState extends State<RdsoLibraryCategoryPanel> {
       padding: EdgeInsets.fromLTRB(16, inDrawer ? 14 : 16, 4, 14),
       decoration: BoxDecoration(
         color: colors.primary.withValues(alpha: 0.08),
-        border: Border(
-          bottom: BorderSide(color: colors.outlineVariant),
-        ),
+        border: Border(bottom: BorderSide(color: colors.outlineVariant)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -136,9 +135,7 @@ class _RdsoLibraryCategoryPanelState extends State<RdsoLibraryCategoryPanel> {
                 ),
                 Text(
                   'Pick a subhead to load drawings',
-                  style: text.labelSmall?.copyWith(
-                    color: palette.mutedText,
-                  ),
+                  style: text.labelSmall?.copyWith(color: palette.mutedText),
                 ),
               ],
             ),
@@ -161,10 +158,7 @@ class _RdsoLibraryCategoryPanelState extends State<RdsoLibraryCategoryPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          if (inDrawer)
-            SafeArea(bottom: false, child: header)
-          else
-            header,
+          if (inDrawer) SafeArea(bottom: false, child: header) else header,
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
             child: TextField(
@@ -218,7 +212,9 @@ class _RdsoLibraryCategoryPanelState extends State<RdsoLibraryCategoryPanel> {
                       child: Text(
                         'No categories loaded yet.',
                         textAlign: TextAlign.center,
-                        style: text.bodyMedium?.copyWith(color: palette.mutedText),
+                        style: text.bodyMedium?.copyWith(
+                          color: palette.mutedText,
+                        ),
                       ),
                     ),
                   )
@@ -236,7 +232,8 @@ class _RdsoLibraryCategoryPanelState extends State<RdsoLibraryCategoryPanel> {
                             state: widget.state,
                             expanded: widget.expanded.contains(category.id),
                             filterQuery: _query,
-                            onToggle: () => widget.onToggleCategory(category.id),
+                            onToggle: () =>
+                                widget.onToggleCategory(category.id),
                             onSelectSubhead: (RdsoSubhead subhead) {
                               widget.onSelectSubhead(subhead);
                               widget.onClose?.call();
@@ -260,7 +257,8 @@ class _RdsoLibraryCategoryPanelState extends State<RdsoLibraryCategoryPanel> {
                             expanded: widget.expanded.contains(category.id),
                             filterQuery: _query,
                             archivedTone: true,
-                            onToggle: () => widget.onToggleCategory(category.id),
+                            onToggle: () =>
+                                widget.onToggleCategory(category.id),
                             onSelectSubhead: (RdsoSubhead subhead) {
                               widget.onSelectSubhead(subhead);
                               widget.onClose?.call();
@@ -291,11 +289,7 @@ class _RdsoLibraryCategoryPanelState extends State<RdsoLibraryCategoryPanel> {
 }
 
 class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({
-    required this.title,
-    this.trailing,
-    this.icon,
-  });
+  const _SectionLabel({required this.title, this.trailing, this.icon});
 
   final String title;
   final String? trailing;
@@ -367,16 +361,17 @@ class _CategoryNode extends StatelessWidget {
     final List<RdsoSubhead> visibleSubheads = q.isEmpty
         ? subheads
         : subheads
-            .where((RdsoSubhead s) => s.name.toLowerCase().contains(q))
-            .toList(growable: false);
+              .where((RdsoSubhead s) => s.name.toLowerCase().contains(q))
+              .toList(growable: false);
     final bool categoryMatches =
         q.isNotEmpty && category.name.toLowerCase().contains(q);
 
     final Color categoryIconBg = archivedTone
         ? colors.outlineVariant.withValues(alpha: 0.35)
         : colors.primary.withValues(alpha: 0.12);
-    final Color categoryIconColor =
-        archivedTone ? colors.onSurfaceVariant : colors.primary;
+    final Color categoryIconColor = archivedTone
+        ? colors.onSurfaceVariant
+        : colors.primary;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
@@ -429,9 +424,8 @@ class _CategoryNode extends StatelessWidget {
                       Expanded(
                         child: Text(
                           category.name,
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                       ),
                       if (subheads.isNotEmpty)
@@ -446,9 +440,8 @@ class _CategoryNode extends StatelessWidget {
                           ),
                           child: Text(
                             '${subheads.length}',
-                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
                     ],
@@ -462,7 +455,8 @@ class _CategoryNode extends StatelessWidget {
                 loading: loading && subheads.isEmpty,
                 loadError: loadError,
                 subheads: visibleSubheads,
-                showCategoryMatchHint: categoryMatches && visibleSubheads.isEmpty,
+                showCategoryMatchHint:
+                    categoryMatches && visibleSubheads.isEmpty,
                 selectedSubheadId: state.selectedSubheadId,
                 onSelectSubhead: onSelectSubhead,
               ),
@@ -504,13 +498,7 @@ class _SubheadList extends StatelessWidget {
     if (loading) {
       return const Padding(
         padding: EdgeInsets.fromLTRB(12, 4, 12, 14),
-        child: Center(
-          child: SizedBox(
-            width: 24,
-            height: 24,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ),
+        child: Center(child: AppSmallLoader(size: 24)),
       );
     }
 
@@ -523,9 +511,9 @@ class _SubheadList extends StatelessWidget {
             error is DioException
                 ? userFriendlyErrorMessage(error)
                 : error.toString(),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: colors.error,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: colors.error),
           ),
         );
       }
@@ -535,9 +523,9 @@ class _SubheadList extends StatelessWidget {
           showCategoryMatchHint
               ? 'Expand to load subheads for this category.'
               : 'No subheads in this category.',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: palette.mutedText,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: palette.mutedText),
         ),
       );
     }
@@ -583,9 +571,7 @@ class _SubheadTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colors = Theme.of(context).colorScheme;
-    final Color bg = selected
-        ? colors.primaryContainer
-        : Colors.transparent;
+    final Color bg = selected ? colors.primaryContainer : Colors.transparent;
     final Color fg = selected ? colors.onPrimaryContainer : colors.onSurface;
 
     return Padding(
@@ -614,7 +600,9 @@ class _SubheadTile extends StatelessWidget {
                     child: Text(
                       subhead.name,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                         color: fg,
                       ),
                     ),

@@ -12,12 +12,10 @@ import 'package:er_pmis_mobile/src/features/mail/data/mail_attachment_file_actio
 import 'package:er_pmis_mobile/src/features/mail/domain/mail_thread.dart';
 import 'package:er_pmis_mobile/src/features/mail/presentation/widgets/mail_attachment_preview_dialog.dart';
 import 'package:er_pmis_mobile/src/features/mail/presentation/widgets/mail_ui_helpers.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 class MailThreadAttachmentsSection extends ConsumerStatefulWidget {
-  const MailThreadAttachmentsSection({
-    super.key,
-    required this.attachments,
-  });
+  const MailThreadAttachmentsSection({super.key, required this.attachments});
 
   final List<MailThreadAttachment> attachments;
 
@@ -70,10 +68,7 @@ class _MailThreadAttachmentsSectionState
     }
   }
 
-  Future<void> _download(
-    MailThreadAttachment file,
-    BuildContext origin,
-  ) async {
+  Future<void> _download(MailThreadAttachment file, BuildContext origin) async {
     if (_busyKey != null) {
       return;
     }
@@ -91,11 +86,13 @@ class _MailThreadAttachmentsSectionState
     try {
       final ({Uint8List bytes, String fileName}) result;
       if (file.canOpenFromServer) {
-        result = await ref.read(mailRemoteDataSourceProvider).fetchAttachment(
-          attachmentId: file.id!,
-          preview: false,
-          fallbackName: file.name,
-        );
+        result = await ref
+            .read(mailRemoteDataSourceProvider)
+            .fetchAttachment(
+              attachmentId: file.id!,
+              preview: false,
+              fallbackName: file.name,
+            );
       } else {
         final Uint8List bytes = await ref
             .read(documentRepositoryRemoteDataSourceProvider)
@@ -160,7 +157,10 @@ class _MailThreadAttachmentsSectionState
                 borderRadius: BorderRadius.circular(8),
                 onTap: _isBusy(file, 'preview') ? null : () => _preview(file),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
                   child: Row(
                     children: <Widget>[
                       Icon(
@@ -196,13 +196,7 @@ class _MailThreadAttachmentsSectionState
                                     ? null
                                     : () => _preview(file),
                                 icon: previewing
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
+                                    ? AppSmallLoader(size: 18)
                                     : Icon(
                                         Icons.visibility_outlined,
                                         size: 20,
@@ -221,13 +215,7 @@ class _MailThreadAttachmentsSectionState
                                     ? null
                                     : () => _download(file, origin),
                                 icon: downloading
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
+                                    ? AppSmallLoader(size: 18)
                                     : Icon(
                                         Icons.download_rounded,
                                         size: 20,

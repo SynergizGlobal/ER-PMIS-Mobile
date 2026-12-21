@@ -22,6 +22,7 @@ import 'package:er_pmis_mobile/src/features/projects/domain/project_form.dart';
 import 'package:er_pmis_mobile/src/features/projects/domain/project_list.dart';
 import 'package:er_pmis_mobile/src/features/projects/presentation/providers/project_form_provider.dart';
 import 'package:er_pmis_mobile/src/features/projects/presentation/providers/projects_provider.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 class AddProjectFormPage extends ConsumerStatefulWidget {
   const AddProjectFormPage({
@@ -170,9 +171,10 @@ class _AddProjectFormPageState extends ConsumerState<AddProjectFormPage> {
       _originalName = row.projectName;
       _name.text = row.projectName;
       _status = _match(projectStatusOptions, row.projectStatus);
-      _typeId = _match(master.projectTypes, row.projectTypeId.isNotEmpty
-          ? row.projectTypeId
-          : row.projectTypeName);
+      _typeId = _match(
+        master.projectTypes,
+        row.projectTypeId.isNotEmpty ? row.projectTypeId : row.projectTypeName,
+      );
       _railwayZone = _match(master.railwayZones, row.railwayZone);
       _planHead.text = row.planHeadNumber;
       _sanctionedYear = _match(master.years, row.sanctionedYear);
@@ -301,8 +303,7 @@ class _AddProjectFormPageState extends ConsumerState<AddProjectFormPage> {
       setState(() => _nameExistsError = null);
       return;
     }
-    if (_editing &&
-        name.toLowerCase() == _originalName.trim().toLowerCase()) {
+    if (_editing && name.toLowerCase() == _originalName.trim().toLowerCase()) {
       setState(() => _nameExistsError = null);
       return;
     }
@@ -434,9 +435,7 @@ class _AddProjectFormPageState extends ConsumerState<AddProjectFormPage> {
       final String result = _editing
           ? await remote.updateProject(projectId: _projectId, body: body)
           : await remote.addProject(body);
-      if (_editing &&
-          _pendingKmzPath != null &&
-          _pendingKmzPath!.isNotEmpty) {
+      if (_editing && _pendingKmzPath != null && _pendingKmzPath!.isNotEmpty) {
         await remote.uploadChainages(
           projectId: _editing ? _projectId : null,
           filePath: _pendingKmzPath!,
@@ -545,9 +544,9 @@ class _AddProjectFormPageState extends ConsumerState<AddProjectFormPage> {
               Text(
                 'KMZ file / Chainage-wise Coordinates Upload',
                 textAlign: TextAlign.center,
-                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Theme.of(
+                  sheetContext,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 12),
               Text(
@@ -706,13 +705,7 @@ class _AddProjectFormPageState extends ConsumerState<AddProjectFormPage> {
                   hint: 'Enter Value',
                   errorText: _nameExistsError,
                   onEditingComplete: _onNameBlur,
-                  suffix: _checkingName
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : null,
+                  suffix: _checkingName ? AppSmallLoader(size: 16) : null,
                 ),
                 _dropdown(
                   label: 'Project Status *',
@@ -851,9 +844,9 @@ class _AddProjectFormPageState extends ConsumerState<AddProjectFormPage> {
               const SizedBox(height: 20),
               Text(
                 'KMZ file / Chainage-wise Coordinates Upload',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
               ),
               if (_pendingKmzName != null) ...<Widget>[
                 const SizedBox(height: 8),
@@ -1047,7 +1040,9 @@ class _AddProjectFormPageState extends ConsumerState<AddProjectFormPage> {
     required DateTime? value,
     required ValueChanged<DateTime?> onChanged,
   }) {
-    final String text = value == null ? 'dd/mm/yyyy' : _displayDate.format(value);
+    final String text = value == null
+        ? 'dd/mm/yyyy'
+        : _displayDate.format(value);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(
@@ -1316,11 +1311,8 @@ class _BlockDraft {
 }
 
 class _CostDraft {
-  _CostDraft({
-    this.date,
-    String estimatedCost = '',
-    this.revisedDate,
-  }) : estimatedCost = TextEditingController(text: estimatedCost);
+  _CostDraft({this.date, String estimatedCost = '', this.revisedDate})
+    : estimatedCost = TextEditingController(text: estimatedCost);
 
   DateTime? date;
   final TextEditingController estimatedCost;

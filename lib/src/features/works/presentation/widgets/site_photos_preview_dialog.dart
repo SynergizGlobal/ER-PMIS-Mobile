@@ -9,6 +9,7 @@ import 'package:er_pmis_mobile/src/core/network/user_friendly_error_message.dart
 import 'package:er_pmis_mobile/src/features/works/domain/entities/site_photo_row.dart';
 import 'package:er_pmis_mobile/src/features/works/presentation/providers/works_providers.dart';
 import 'package:er_pmis_mobile/src/features/works/presentation/widgets/site_photo_broken_placeholder.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_fullscreen_loader.dart';
 
 /// Opens View Photos as a fullscreen dialog route with an AppBar Close that
 /// always works — even while loading or after a failed image fetch.
@@ -332,15 +333,12 @@ class _StructurePhotoViewerState extends ConsumerState<StructurePhotoViewer> {
     });
 
     return photoAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (Object error, StackTrace _) => SitePhotoBrokenPlaceholder(
-        message: _errorMessage(error),
-      ),
+      loading: () => const AppFullscreenLoader(),
+      error: (Object error, StackTrace _) =>
+          SitePhotoBrokenPlaceholder(message: _errorMessage(error)),
       data: (Uint8List bytes) {
         if (bytes.isEmpty) {
-          return const SitePhotoBrokenPlaceholder(
-            message: 'Image unavailable',
-          );
+          return const SitePhotoBrokenPlaceholder(message: 'Image unavailable');
         }
         return InteractiveViewer(
           minScale: 0.8,
@@ -352,10 +350,10 @@ class _StructurePhotoViewerState extends ConsumerState<StructurePhotoViewer> {
               gaplessPlayback: true,
               errorBuilder:
                   (BuildContext context, Object error, StackTrace? _) {
-                return const SitePhotoBrokenPlaceholder(
-                  message: 'Image unavailable',
-                );
-              },
+                    return const SitePhotoBrokenPlaceholder(
+                      message: 'Image unavailable',
+                    );
+                  },
             ),
           ),
         );

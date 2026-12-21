@@ -7,6 +7,7 @@ import 'package:er_pmis_mobile/src/core/widgets/app_button_lottie.dart';
 import 'package:er_pmis_mobile/src/core/widgets/app_dialog.dart';
 import 'package:er_pmis_mobile/src/features/rfi/data/datasources/rfi_remote_data_source.dart';
 import 'package:er_pmis_mobile/src/features/rfi/domain/entities/rfi_assign_person_option.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 /// Opens the web-style **Select Person to Assign** dialog.
 ///
@@ -170,7 +171,7 @@ class _RfiChangeExecutiveDialogState
         child: _loading
             ? const SizedBox(
                 height: 100,
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: AppSmallLoader(size: 36)),
               )
             : Column(
                 mainAxisSize: MainAxisSize.min,

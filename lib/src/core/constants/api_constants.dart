@@ -706,10 +706,10 @@ class ApiConstants {
   static String rfiDescriptionDeletePath(int id) =>
       '/rfi/delete-rfi-description/$id';
 
-  /// ER server still maps these at `/swr/device-tokens` (same as the web app).
-  static const String deviceTokenRegisterPath = '/swr/device-tokens/register';
+  /// Live ER server maps these at `/er/device-tokens`.
+  static const String deviceTokenRegisterPath = '/er/device-tokens/register';
   static const String deviceTokenDeactivatePath =
-      '/swr/device-tokens/deactivate';
+      '/er/device-tokens/deactivate';
 
   static const String rdsoCategoriesPath = '/api/rdso/categories';
   static const String rdsoDrawingsRegisterPath = '/api/rdso/drawings/register';

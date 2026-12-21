@@ -85,11 +85,12 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
       appBar: AppBar(
         title: const Text('Privacy Policy'),
         actions: <Widget>[
-          IconButton(
-            tooltip: 'Open on web',
-            onPressed: _openHostedCopy,
-            icon: const Icon(Icons.open_in_new_rounded),
-          ),
+          if (Environment.privacyPolicyUrl.trim().isNotEmpty)
+            IconButton(
+              tooltip: 'Open on web',
+              onPressed: _openHostedCopy,
+              icon: const Icon(Icons.open_in_new_rounded),
+            ),
         ],
       ),
       body: Stack(

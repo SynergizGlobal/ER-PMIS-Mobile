@@ -134,8 +134,7 @@ class DesignStatusRowDraft {
 
 /// Static Approving Railway options (no design-specific lookup API yet).
 const List<DesignFormOption> designApprovingRailways = <DesignFormOption>[
-  DesignFormOption(id: 'SWR', label: 'SWR'),
-  DesignFormOption(id: 'CR', label: 'CR'),
+  DesignFormOption(id: 'ER', label: 'ER'),
 ];
 
 /// Static Prepared By options (no design-specific lookup API yet).

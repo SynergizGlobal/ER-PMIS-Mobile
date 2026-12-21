@@ -1,22 +1,86 @@
+/// Live web Home (`Efe`) hardcodes this length for TOTAL LENGTH, export
+/// Length (km), and IN PROGRESS = max(27.561 − commissioned, 0).
+const double dashboardHardcodedLengthKm = 27.561;
+
 class HomeDashboardData {
   const HomeDashboardData({
     required this.totalProjects,
     required this.totalLengthKm,
     required this.commissionedKm,
+    required this.inProgressKm,
     required this.orgUsers,
     required this.projects,
     required this.projectTypes,
     required this.projectsByType,
+    required this.majorItemRows,
   });
 
   final int totalProjects;
   final double totalLengthKm;
   final double commissionedKm;
+  final double inProgressKm;
 
   final List<DashboardOrgUser> orgUsers;
   final List<DashboardProject> projects;
   final List<DashboardProjectType> projectTypes;
   final List<DashboardProject> projectsByType;
+  final List<Map<String, dynamic>> majorItemRows;
+
+  /// Cards for [projectId], or every project when [projectId] is empty.
+  DashboardKpis kpisFor({String projectId = ''}) {
+    final List<DashboardProject> visible = visibleProjects(projectId);
+    final double commissioned = visible.fold<double>(
+      0,
+      (double sum, DashboardProject item) => sum + item.commissionedLengthKm,
+    );
+    return DashboardKpis(
+      totalProjects: visible.length,
+      totalLengthKm: dashboardHardcodedLengthKm,
+      commissionedKm: commissioned,
+      inProgressKm: (dashboardHardcodedLengthKm - commissioned)
+          .clamp(0, dashboardHardcodedLengthKm)
+          .toDouble(),
+    );
+  }
+
+  List<DashboardProject> visibleProjects(String projectId) {
+    final String id = projectId.trim();
+    if (id.isEmpty) {
+      return projects;
+    }
+    return projects
+        .where((DashboardProject project) => project.projectId == id)
+        .toList(growable: false);
+  }
+
+  List<DashboardExportProject> exportProjects({String projectId = ''}) {
+    return visibleProjects(projectId)
+        .map((DashboardProject project) {
+          final List<Map<String, dynamic>> rows = majorItemRows
+              .where((Map<String, dynamic> row) {
+                final String rowId = _read(row, const <String>[
+                  'project_id',
+                  'projectId',
+                ]);
+                final String rowName = _read(row, const <String>[
+                  'project_name',
+                  'projectName',
+                ]);
+                return rowId == project.projectId ||
+                    (rowName.isNotEmpty && rowName == project.projectName);
+              })
+              .toList(growable: false);
+          return DashboardExportProject(
+            id: project.projectId,
+            name: project.projectName,
+            type: project.projectTypeName,
+            length: dashboardHardcodedLengthKm.toStringAsFixed(3),
+            commissioned: project.commissionedLengthKm.toStringAsFixed(2),
+            items: groupMajorItems(rows),
+          );
+        })
+        .toList(growable: false);
+  }
 
   List<DashboardOrgUser> get caoUsers => _byType('CAO');
 
@@ -68,18 +132,36 @@ class HomeDashboardData {
     required List<Map<String, dynamic>> projectTypes,
     required List<Map<String, dynamic>> projectListByType,
   }) {
-    final List<DashboardProject> projects = projectList
+    List<DashboardProject> projects = projectList
         .map(DashboardProject.fromJson)
         .where((DashboardProject item) => item.projectId.isNotEmpty)
         .toList(growable: false);
+    // Web Home falls back to unique getProjectListByType rows when the list is empty.
+    if (projects.isEmpty) {
+      final Map<String, DashboardProject> unique = <String, DashboardProject>{};
+      for (final Map<String, dynamic> row in projectListByType) {
+        final DashboardProject item = DashboardProject.fromJson(row);
+        final String key = item.projectId.isNotEmpty
+            ? item.projectId
+            : item.projectName;
+        if (key.isEmpty || unique.containsKey(key)) {
+          continue;
+        }
+        unique[key] = item;
+      }
+      projects = unique.values.toList(growable: false);
+    }
+    final double commissionedKm = projects.fold<double>(
+      0,
+      (double sum, DashboardProject item) => sum + item.commissionedLengthKm,
+    );
     return HomeDashboardData(
       totalProjects: projects.length,
-      // total_length is a portfolio aggregate duplicated on every row — use once.
-      totalLengthKm: _portfolioLengthKm(projectList, projects),
-      commissionedKm: projects.fold<double>(
-        0,
-        (double sum, DashboardProject item) => sum + item.commissionedLengthKm,
-      ),
+      totalLengthKm: dashboardHardcodedLengthKm,
+      commissionedKm: commissionedKm,
+      inProgressKm: (dashboardHardcodedLengthKm - commissionedKm)
+          .clamp(0, dashboardHardcodedLengthKm)
+          .toDouble(),
       orgUsers: DashboardOrgUser.uniqueFromRows(usersByType),
       projects: projects,
       projectTypes: projectTypes
@@ -90,33 +172,154 @@ class HomeDashboardData {
           .map(DashboardProject.fromJson)
           .where((DashboardProject item) => item.projectId.isNotEmpty)
           .toList(growable: false),
+      majorItemRows: projectListByType,
     );
   }
 }
 
-/// Portfolio TOTAL LENGTH:
-/// 1) [total_length] once (duplicated on rows — never sum),
-/// 2) else sum of per-project proposed_length,
-/// 3) else sum of per-project length
-/// (via [DashboardProject.lengthKm] which prefers proposed then length).
-double _portfolioLengthKm(
-  List<Map<String, dynamic>> projectList,
-  List<DashboardProject> projects,
-) {
-  for (final Map<String, dynamic> row in projectList) {
-    final Object? raw = _firstPresent(row, const <String>[
-      'total_length',
-      'totalLength',
+class DashboardKpis {
+  const DashboardKpis({
+    required this.totalProjects,
+    required this.totalLengthKm,
+    required this.commissionedKm,
+    required this.inProgressKm,
+  });
+
+  final int totalProjects;
+  final double totalLengthKm;
+  final double commissionedKm;
+  final double inProgressKm;
+
+  String get totalLengthLabel => totalLengthKm.toStringAsFixed(3);
+
+  String get commissionedLabel => commissionedKm.toStringAsFixed(2);
+
+  String get inProgressLabel => inProgressKm.toStringAsFixed(3);
+
+  String get projectUnit => totalProjects == 1 ? 'project' : 'projects';
+}
+
+class DashboardExportProject {
+  const DashboardExportProject({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.length,
+    required this.commissioned,
+    required this.items,
+  });
+
+  final String id;
+  final String name;
+  final String type;
+  final String length;
+  final String commissioned;
+  final List<DashboardMajorItem> items;
+}
+
+class DashboardMajorItem {
+  const DashboardMajorItem({
+    required this.item,
+    required this.unit,
+    required this.scope,
+    required this.completed,
+    required this.progress,
+    required this.tdc,
+  });
+
+  final String item;
+  final String unit;
+  final double scope;
+  final double completed;
+  final String progress;
+  final String tdc;
+
+  String get scopeLabel => _plainNumber(scope);
+
+  String get completedLabel => _plainNumber(completed);
+}
+
+/// Same grouping as web `Bfe`: one row per structure_type.
+List<DashboardMajorItem> groupMajorItems(List<Map<String, dynamic>> rows) {
+  final Map<String, _MajorItemAcc> byType = <String, _MajorItemAcc>{};
+  final List<String> order = <String>[];
+  for (final Map<String, dynamic> row in rows) {
+    final String item =
+        _read(row, const <String>['structure_type', 'structureType']).isEmpty
+        ? 'Others'
+        : _read(row, const <String>['structure_type', 'structureType']);
+    final _MajorItemAcc acc = byType.putIfAbsent(item, () {
+      order.add(item);
+      return _MajorItemAcc(
+        unit: _read(row, const <String>['unit', 'unitName']),
+      );
+    });
+    acc.scope += _parseLeadingNumber(row['scope']);
+    acc.completed += _parseLeadingNumber(row['completed']);
+    final Object? progress = _firstPresent(row, const <String>[
+      'financial_progress',
+      'financialProgress',
     ]);
-    if (raw == null) {
-      continue;
+    if (progress != null) {
+      acc.financialProgress = progress;
     }
-    return _toDouble(raw);
+    final String tdc = _read(row, const <String>[
+      'revised_target_date',
+      'revisedTargetDate',
+    ]);
+    if (tdc.isNotEmpty) {
+      acc.tdc = tdc;
+    }
   }
-  return projects.fold<double>(
-    0,
-    (double sum, DashboardProject item) => sum + item.lengthKm,
-  );
+  return order
+      .map((String item) {
+        final _MajorItemAcc acc = byType[item]!;
+        final double progress = acc.financialProgress != null
+            ? _parseLeadingNumber(acc.financialProgress)
+            : (acc.scope > 0 ? acc.completed / acc.scope * 100 : 0);
+        return DashboardMajorItem(
+          item: item,
+          unit: acc.unit,
+          scope: acc.scope,
+          completed: acc.completed,
+          progress: progress.isNaN ? '0.00' : progress.toStringAsFixed(2),
+          tdc: acc.tdc,
+        );
+      })
+      .toList(growable: false);
+}
+
+class _MajorItemAcc {
+  _MajorItemAcc({required this.unit});
+
+  final String unit;
+  double scope = 0;
+  double completed = 0;
+  Object? financialProgress;
+  String tdc = '';
+}
+
+String _plainNumber(double value) {
+  if (value == value.roundToDouble()) {
+    return value.round().toString();
+  }
+  return value.toString();
+}
+
+double _parseLeadingNumber(Object? value) {
+  if (value == null) {
+    return 0;
+  }
+  if (value is num) {
+    return value.toDouble();
+  }
+  final Match? match = RegExp(
+    r'[-+]?\d*\.?\d+',
+  ).firstMatch(value.toString().trim().replaceAll(',', ''));
+  if (match == null) {
+    return 0;
+  }
+  return double.tryParse(match.group(0)!) ?? 0;
 }
 
 class DashboardProjectType {

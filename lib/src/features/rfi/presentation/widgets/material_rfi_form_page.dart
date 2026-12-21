@@ -12,6 +12,7 @@ import 'package:er_pmis_mobile/src/features/rfi/data/datasources/material_rfi_re
 import 'package:er_pmis_mobile/src/features/rfi/domain/material_rfi_form.dart';
 import 'package:er_pmis_mobile/src/features/rfi/domain/work_rfi_form.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_content_loader.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_fullscreen_loader.dart';
 
 class MaterialRfiFormPage extends ConsumerStatefulWidget {
   const MaterialRfiFormPage({
@@ -749,7 +750,7 @@ class _MaterialRfiFormPageState extends ConsumerState<MaterialRfiFormPage> {
       );
     }
     if (!_ready) {
-      return const Center(child: CircularProgressIndicator());
+      return const AppFullscreenLoader();
     }
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),

@@ -4,7 +4,7 @@ import 'package:er_pmis_mobile/src/app/theme/app_theme.dart';
 import 'package:er_pmis_mobile/src/core/navigation/module_catalog.dart';
 
 void main() {
-  test('SWR light palette uses railway navy', () {
+  test('ER light palette uses railway navy', () {
     expect(AppTheme.brandPrimary, const Color(0xFF0B2F63));
     expect(AppTheme.brandSecondary, const Color(0xFF1E4F8A));
     expect(AppPalette.light.loginButton, const Color(0xFFC1121F));

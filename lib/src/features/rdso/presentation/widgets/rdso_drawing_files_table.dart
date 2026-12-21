@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:er_pmis_mobile/src/app/theme/app_theme.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 import 'package:er_pmis_mobile/src/core/widgets/paged_table_column.dart';
 import 'package:er_pmis_mobile/src/features/rdso/domain/rdso_list.dart';
 import 'package:er_pmis_mobile/src/features/rdso/domain/rdso_parse.dart';
@@ -171,10 +172,34 @@ class _FileRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            SizedBox(width: columns[0].minWidth, child: Padding(padding: const EdgeInsets.all(12), child: cell(file.name))),
-            SizedBox(width: columns[1].minWidth, child: Padding(padding: const EdgeInsets.all(12), child: cell(file.type))),
-            SizedBox(width: columns[2].minWidth, child: Padding(padding: const EdgeInsets.all(12), child: cell(formatRdsoFileSize(file.size)))),
-            SizedBox(width: columns[3].minWidth, child: Padding(padding: const EdgeInsets.all(12), child: cell(file.status))),
+            SizedBox(
+              width: columns[0].minWidth,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: cell(file.name),
+              ),
+            ),
+            SizedBox(
+              width: columns[1].minWidth,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: cell(file.type),
+              ),
+            ),
+            SizedBox(
+              width: columns[2].minWidth,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: cell(formatRdsoFileSize(file.size)),
+              ),
+            ),
+            SizedBox(
+              width: columns[3].minWidth,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: cell(file.status),
+              ),
+            ),
             SizedBox(
               width: columns[4].minWidth,
               child: _FileActionsCell(
@@ -222,10 +247,7 @@ class _FileActionsCell extends StatelessWidget {
             ? SizedBox(
                 width: _kLoaderSize.width,
                 height: _kLoaderSize.height,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
+                child: const AppSmallLoader(size: 20),
               )
             : Row(
                 mainAxisSize: MainAxisSize.min,
@@ -280,11 +302,7 @@ class _FileTableIconAction extends StatelessWidget {
         height: _kFileTableActionButtonSize.height,
       ),
       onPressed: onPressed,
-      icon: Icon(
-        icon,
-        size: 18,
-        color: Theme.of(context).colorScheme.primary,
-      ),
+      icon: Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
     );
   }
 }

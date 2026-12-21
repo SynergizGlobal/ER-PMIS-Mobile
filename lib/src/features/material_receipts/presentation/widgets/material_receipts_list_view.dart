@@ -28,6 +28,7 @@ import 'package:er_pmis_mobile/src/features/rfi/domain/entities/rfi_filter_optio
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_content_loader.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_filter_clear_button.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_filter_field.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 class MaterialReceiptsListView extends ConsumerStatefulWidget {
   const MaterialReceiptsListView({super.key});
@@ -158,11 +159,7 @@ class _MaterialReceiptsListViewState
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    const SizedBox(
-                      width: 28,
-                      height: 28,
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
-                    ),
+                    AppSmallLoader(size: 28),
                     const SizedBox(height: 16),
                     Text(message, textAlign: TextAlign.center),
                   ],
@@ -236,8 +233,9 @@ class _MaterialReceiptsListViewState
     final bool showFooter = !failed && !state.loading;
     final bool showSearch = !failed;
     final bool busy = _busyReceiptId != null;
-    final AuthSession? authSession =
-        ref.watch(authControllerProvider).valueOrNull;
+    final AuthSession? authSession = ref
+        .watch(authControllerProvider)
+        .valueOrNull;
     final MaterialReceiptsPermissions permissions =
         MaterialReceiptsPermissions.fromSession(authSession);
     final bool canCreate = permissions.canCreate;
@@ -356,10 +354,7 @@ class _MaterialReceiptsListViewState
           : state.loading && rows.isEmpty
           ? const SizedBox.shrink()
           : rows.isEmpty
-          ? _message(
-              message: 'No material receipts found.',
-              onRetry: _retry,
-            )
+          ? _message(message: 'No material receipts found.', onRetry: _retry)
           : MaterialReceiptsTable(
               rows: rows,
               busyReceiptId: _busyReceiptId,

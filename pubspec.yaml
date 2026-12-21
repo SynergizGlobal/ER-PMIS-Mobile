@@ -57,15 +57,16 @@ flutter:
   uses-material-design: true
   assets:
     - assets/brand/
+    - assets/dashboard/
     - assets/login_slides/
     - assets/animations/
     - assets/templates/Chainage_wise_Coordinates_Template.xlsx
-    - docs/swr-pmis-privacy-policy.html
+    - docs/er-pmis-privacy-policy.html
 
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/brand/er_logo.png
-  adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: assets/brand/er_logo.png
+  image_path: assets/brand/er_pmis_app_icon.png
+  adaptive_icon_background: "#0B2F63"
+  adaptive_icon_foreground: assets/brand/er_pmis_app_icon.png
   remove_alpha_ios: true

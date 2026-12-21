@@ -4,13 +4,13 @@ import 'package:er_pmis_mobile/src/core/constants/api_constants.dart';
 import 'package:er_pmis_mobile/src/core/network/dio_client.dart';
 import 'package:er_pmis_mobile/src/core/notifications/device_token_payload.dart';
 
-/// Device token APIs. The ER server still uses `/swr/device-tokens`.
-class SwrDeviceTokenDataSource {
-  const SwrDeviceTokenDataSource(this._dio);
+/// Device token APIs on the ER server (`/er/device-tokens`).
+class DeviceTokenDataSource {
+  const DeviceTokenDataSource(this._dio);
 
   final Dio _dio;
 
-  /// POST `/swr/device-tokens/register` — body: fcmToken, platform, deviceId.
+  /// POST `/er/device-tokens/register` — body: fcmToken, platform, deviceId.
   Future<void> register(DeviceTokenPayload payload) async {
     await _dio.post<dynamic>(
       ApiConstants.deviceTokenRegisterPath,
@@ -18,7 +18,7 @@ class SwrDeviceTokenDataSource {
     );
   }
 
-  /// POST `/swr/device-tokens/deactivate` — body: deviceId (required).
+  /// POST `/er/device-tokens/deactivate` — body: deviceId (required).
   Future<void> deactivate({required String deviceId}) async {
     await _dio.post<dynamic>(
       ApiConstants.deviceTokenDeactivatePath,
@@ -27,8 +27,8 @@ class SwrDeviceTokenDataSource {
   }
 }
 
-final swrDeviceTokenDataSourceProvider = Provider<SwrDeviceTokenDataSource>((
+final deviceTokenDataSourceProvider = Provider<DeviceTokenDataSource>((
   ref,
 ) {
-  return SwrDeviceTokenDataSource(ref.watch(dioProvider));
+  return DeviceTokenDataSource(ref.watch(dioProvider));
 });

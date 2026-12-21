@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:er_pmis_mobile/src/app/theme/app_theme.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/providers/rfi_inspection_flow_provider.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 /// Live state of the submit, read by [RfiSubmitProgressDialog].
 class RfiSubmitProgress extends ChangeNotifier {
@@ -166,7 +167,6 @@ class _StepRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const Color green = Color(0xFF3E9B4F);
-    const Color blue = Color(0xFF2F6FED);
     const Color red = Color(0xFFD92D20);
     final Color grey = Theme.of(context).colorScheme.outlineVariant;
     final (Widget marker, String caption, Color line) = switch (status) {
@@ -179,15 +179,7 @@ class _StepRow extends StatelessWidget {
         'Completed',
         green,
       ),
-      RfiStepStatus.active => (
-        const SizedBox(
-          width: 26,
-          height: 26,
-          child: CircularProgressIndicator(strokeWidth: 2.5, color: blue),
-        ),
-        'Processing...',
-        grey,
-      ),
+      RfiStepStatus.active => (AppSmallLoader(size: 26), 'Processing...', grey),
       RfiStepStatus.failed => (
         const CircleAvatar(
           radius: 13,

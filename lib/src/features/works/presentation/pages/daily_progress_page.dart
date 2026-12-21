@@ -12,6 +12,7 @@ import 'package:er_pmis_mobile/src/features/works/domain/entities/daily_progress
 import 'package:er_pmis_mobile/src/features/works/domain/utils/daily_progress_filters.dart';
 import 'package:er_pmis_mobile/src/features/works/presentation/pages/project_overview_page.dart';
 import 'package:er_pmis_mobile/src/features/works/presentation/providers/works_providers.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 class DailyProgressPage extends ConsumerStatefulWidget {
   const DailyProgressPage({
@@ -65,10 +66,10 @@ class _DailyProgressPageState extends ConsumerState<DailyProgressPage> {
   }
 
   DailyProgressQuery get _query => DailyProgressQuery(
-        projectId: widget.projectId,
-        fromDate: _fromDate,
-        toDate: _toDate,
-      );
+    projectId: widget.projectId,
+    fromDate: _fromDate,
+    toDate: _toDate,
+  );
 
   void _goBack(BuildContext context) {
     if (context.canPop()) {
@@ -241,8 +242,7 @@ class _DailyProgressPageState extends ConsumerState<DailyProgressPage> {
               ),
               const SizedBox(height: 12),
               FilledButton.icon(
-                onPressed: () =>
-                    ref.invalidate(dailyProgressProvider(_query)),
+                onPressed: () => ref.invalidate(dailyProgressProvider(_query)),
                 icon: const Icon(Icons.refresh_rounded),
                 label: const Text('Retry'),
               ),
@@ -267,14 +267,21 @@ class _DailyProgressPageState extends ConsumerState<DailyProgressPage> {
   }
 
   Widget _content(BuildContext context, List<DailyProgressRow> allRows) {
-    final List<String> sectionOptions =
-        DailyProgressFilters.sectionOptions(allRows);
-    final List<String> activityOptions =
-        DailyProgressFilters.activityOptions(allRows);
+    final List<String> sectionOptions = DailyProgressFilters.sectionOptions(
+      allRows,
+    );
+    final List<String> activityOptions = DailyProgressFilters.activityOptions(
+      allRows,
+    );
     final DailyProgressFilterState filters = _filters.copyWith(
-      section: DailyProgressFilters.sheetValue(sectionOptions, _filters.section),
-      activity:
-          DailyProgressFilters.sheetValue(activityOptions, _filters.activity),
+      section: DailyProgressFilters.sheetValue(
+        sectionOptions,
+        _filters.section,
+      ),
+      activity: DailyProgressFilters.sheetValue(
+        activityOptions,
+        _filters.activity,
+      ),
     );
     if (filters.section != _filters.section ||
         filters.activity != _filters.activity) {
@@ -286,10 +293,13 @@ class _DailyProgressPageState extends ConsumerState<DailyProgressPage> {
       });
     }
 
-    final List<DailyProgressRow> filtered =
-        DailyProgressFilters.apply(allRows, filters);
-    final List<DailyProgressActivityGroup> groups =
-        groupDailyProgress(filtered);
+    final List<DailyProgressRow> filtered = DailyProgressFilters.apply(
+      allRows,
+      filters,
+    );
+    final List<DailyProgressActivityGroup> groups = groupDailyProgress(
+      filtered,
+    );
     final int structureCount = filtered.length;
 
     return RefreshIndicator(
@@ -318,8 +328,7 @@ class _DailyProgressPageState extends ConsumerState<DailyProgressPage> {
           else
             Builder(
               builder: (BuildContext context) {
-                final Brightness brightness =
-                    Theme.of(context).brightness;
+                final Brightness brightness = Theme.of(context).brightness;
                 return _HierarchyTable(
                   groups: groups,
                   expandedActivities: _expandedActivities,
@@ -449,9 +458,9 @@ class _DailyProgressPageState extends ConsumerState<DailyProgressPage> {
                         onPressed: busy
                             ? null
                             : () => _onExportExcel(
-                                  origin: buttonContext,
-                                  groups: groups,
-                                ),
+                                origin: buttonContext,
+                                groups: groups,
+                              ),
                         style: FilledButton.styleFrom(
                           backgroundColor: const Color(0xFF16A34A),
                           foregroundColor: Colors.white,
@@ -461,14 +470,7 @@ class _DailyProgressPageState extends ConsumerState<DailyProgressPage> {
                           disabledForegroundColor: Colors.white,
                         ),
                         icon: _exportingExcel
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
+                            ? AppSmallLoader.onDark(size: 16)
                             : const Icon(Icons.download_rounded, size: 18),
                         label: Text(
                           _exportingExcel ? 'Exporting…' : 'Export Excel',
@@ -485,9 +487,9 @@ class _DailyProgressPageState extends ConsumerState<DailyProgressPage> {
                         onPressed: busy
                             ? null
                             : () => _onExportPdf(
-                                  origin: buttonContext,
-                                  groups: groups,
-                                ),
+                                origin: buttonContext,
+                                groups: groups,
+                              ),
                         style: FilledButton.styleFrom(
                           backgroundColor: const Color(0xFFB91C1C),
                           foregroundColor: Colors.white,
@@ -497,14 +499,7 @@ class _DailyProgressPageState extends ConsumerState<DailyProgressPage> {
                           disabledForegroundColor: Colors.white,
                         ),
                         icon: _exportingPdf
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
+                            ? AppSmallLoader.onDark(size: 16)
                             : const Icon(Icons.download_rounded, size: 18),
                         label: Text(
                           _exportingPdf ? 'Exporting…' : 'Export PDF',
@@ -689,6 +684,7 @@ class _HierarchyTable extends StatelessWidget {
   static const double _structTdcW = 100;
   static const double _structMarginL = 18;
   static const double _structMarginR = 8;
+
   /// Matches [Border.all] width; Container merges decoration padding into child.
   static const double _structBorderW = 1;
 
@@ -769,10 +765,7 @@ class _HierarchyTable extends StatelessWidget {
           onTap: () => onToggleActivity(group.activity),
           child: Container(
             color: cs.primary.withValues(alpha: 0.06),
-            padding: const EdgeInsets.symmetric(
-              vertical: 10,
-              horizontal: _pad,
-            ),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: _pad),
             child: _parentMetricsRow(
               context,
               leading: Row(
@@ -818,7 +811,9 @@ class _HierarchyTable extends StatelessWidget {
     String activity,
     DailyProgressSectionGroup section,
   ) {
-    final bool expanded = expandedSections.contains('$activity||${section.section}');
+    final bool expanded = expandedSections.contains(
+      '$activity||${section.section}',
+    );
     final ColorScheme cs = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -827,10 +822,7 @@ class _HierarchyTable extends StatelessWidget {
           onTap: () => onToggleSection(activity, section.section),
           child: Container(
             color: cs.surface,
-            padding: const EdgeInsets.symmetric(
-              vertical: 10,
-              horizontal: _pad,
-            ),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: _pad),
             child: _parentMetricsRow(
               context,
               leading: Padding(
@@ -918,11 +910,7 @@ class _HierarchyTable extends StatelessWidget {
           highlight: completedBg,
         ),
         _numCell(context, DailyProgressRow.formatQty(totals.balance), _numW),
-        _numCell(
-          context,
-          DailyProgressRow.formatQty(totals.askingRate),
-          _numW,
-        ),
+        _numCell(context, DailyProgressRow.formatQty(totals.askingRate), _numW),
         _numCell(
           context,
           DailyProgressRow.formatQty(totals.progressOnDate),
@@ -938,7 +926,9 @@ class _HierarchyTable extends StatelessWidget {
         ),
         SizedBox(
           width: _actionW,
-          child: action == null ? const SizedBox.shrink() : Center(child: action),
+          child: action == null
+              ? const SizedBox.shrink()
+              : Center(child: action),
         ),
       ],
     );
@@ -951,12 +941,7 @@ class _HierarchyTable extends StatelessWidget {
     final ColorScheme cs = Theme.of(context).colorScheme;
     return Container(
       width: _structTableWidth,
-      margin: const EdgeInsets.fromLTRB(
-        _structMarginL,
-        0,
-        _structMarginR,
-        8,
-      ),
+      margin: const EdgeInsets.fromLTRB(_structMarginL, 0, _structMarginR, 8),
       decoration: BoxDecoration(
         border: Border.all(
           color: cs.outlineVariant.withValues(alpha: 0.7),
@@ -968,10 +953,7 @@ class _HierarchyTable extends StatelessWidget {
       child: Column(
         children: <Widget>[
           Container(
-            padding: const EdgeInsets.symmetric(
-              vertical: 8,
-              horizontal: _pad,
-            ),
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: _pad),
             decoration: BoxDecoration(
               color: cs.surfaceContainerHighest.withValues(alpha: 0.55),
               borderRadius: const BorderRadius.vertical(
@@ -1081,11 +1063,7 @@ class _HierarchyTable extends StatelessWidget {
               ),
             ),
           ),
-          _numCell(
-            context,
-            DailyProgressRow.formatQty(row.scope),
-            _structNumW,
-          ),
+          _numCell(context, DailyProgressRow.formatQty(row.scope), _structNumW),
           _numCell(
             context,
             DailyProgressRow.formatQty(row.plannedTillDate),
@@ -1139,9 +1117,7 @@ class _HierarchyTable extends StatelessWidget {
         label,
         textAlign: align,
         style: TextStyle(
-          color: nested
-              ? cs.onSurface
-              : AppTheme.dataTableHeaderOnFill,
+          color: nested ? cs.onSurface : AppTheme.dataTableHeaderOnFill,
           fontWeight: FontWeight.w700,
           fontSize: 11,
         ),

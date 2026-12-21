@@ -24,6 +24,7 @@ import 'package:er_pmis_mobile/src/features/mail/presentation/providers/mail_pro
 import 'package:er_pmis_mobile/src/features/mail/presentation/widgets/mail_attach_repository_dialog.dart';
 import 'package:er_pmis_mobile/src/features/mail/presentation/widgets/mail_message_actions.dart';
 import 'package:er_pmis_mobile/src/features/mail/presentation/widgets/mail_ui_helpers.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 class MailComposePage extends ConsumerStatefulWidget {
   const MailComposePage({super.key, this.draftId, this.initialData});
@@ -214,8 +215,9 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
       return;
     }
     try {
-      final String reference =
-          await ref.read(mailRemoteDataSourceProvider).generateReference();
+      final String reference = await ref
+          .read(mailRemoteDataSourceProvider)
+          .generateReference();
       if (!mounted || reference.isEmpty) {
         return;
       }
@@ -386,7 +388,8 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
       return false;
     }
 
-    final bool listsChanged = listDiffers(_toUserIds, nextTo) ||
+    final bool listsChanged =
+        listDiffers(_toUserIds, nextTo) ||
         listDiffers(_ccUserIds, nextCc) ||
         listDiffers(_bccUserIds, nextBcc);
     if (!directoryNeedsUpdate && !listsChanged) {
@@ -504,8 +507,9 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
   }
 
   Future<void> _attachFromRepository() async {
-    final List<RepositoryItem>? selected =
-        await showMailAttachRepositoryDialog(context);
+    final List<RepositoryItem>? selected = await showMailAttachRepositoryDialog(
+      context,
+    );
     if (selected == null || selected.isEmpty || !mounted) {
       return;
     }
@@ -536,8 +540,9 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
       correspondenceLetterNo: _correspondence.text.trim(),
       priority: _priority,
       tags: List<String>.from(_tags),
-      repositoryDocumentIds:
-          _repoAttachments.map((RepositoryItem e) => e.id).toList(),
+      repositoryDocumentIds: _repoAttachments
+          .map((RepositoryItem e) => e.id)
+          .toList(),
       parentMailId: _parentMailId,
       threadId: _threadId,
     );
@@ -696,8 +701,7 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
 
   Future<void> _openPreview() async {
     _commitPendingRecipients();
-    final AuthSession? session =
-        ref.read(authControllerProvider).valueOrNull;
+    final AuthSession? session = ref.read(authControllerProvider).valueOrNull;
     final int? draftId = _savedDraftId ?? widget.draftId;
     final MailThreadHeaderMeta meta = _previewMeta(session);
     final List<MailThreadMessage> local = _localPreviewMessages(session);
@@ -723,11 +727,7 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
     if (!mounted) {
       return;
     }
-    await openMailThreadPage(
-      context,
-      meta: meta,
-      localMessages: local,
-    );
+    await openMailThreadPage(context, meta: meta, localMessages: local);
   }
 
   Future<void> _send() async {
@@ -854,55 +854,55 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
                       LayoutBuilder(
                         builder:
                             (BuildContext context, BoxConstraints constraints) {
-                          final bool narrow = constraints.maxWidth < 520;
-                          final Widget cc = _RecipientField(
-                            key: _ccFieldKey,
-                            label: 'CC',
-                            hint: 'Enter CC name or email address...',
-                            selectedUserIds: _ccUserIds,
-                            directory: _recipientDirectory,
-                            contractShortName: _contractShortName,
-                            enabled: _contractShortName.isNotEmpty,
-                            onChanged: (List<String> value) => setState(() {
-                              _ccUserIds
-                                ..clear()
-                                ..addAll(value);
-                            }),
-                            onRecipientPicked: _rememberRecipient,
-                          );
-                          final Widget bcc = _RecipientField(
-                            key: _bccFieldKey,
-                            label: 'BCC',
-                            hint: 'Enter BCC name or email address...',
-                            selectedUserIds: _bccUserIds,
-                            directory: _recipientDirectory,
-                            contractShortName: _contractShortName,
-                            enabled: _contractShortName.isNotEmpty,
-                            onChanged: (List<String> value) => setState(() {
-                              _bccUserIds
-                                ..clear()
-                                ..addAll(value);
-                            }),
-                            onRecipientPicked: _rememberRecipient,
-                          );
-                          if (narrow) {
-                            return Column(
-                              children: <Widget>[
-                                cc,
-                                const SizedBox(height: 8),
-                                bcc,
-                              ],
-                            );
-                          }
-                          return Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Expanded(child: cc),
-                              const SizedBox(width: 8),
-                              Expanded(child: bcc),
-                            ],
-                          );
-                        },
+                              final bool narrow = constraints.maxWidth < 520;
+                              final Widget cc = _RecipientField(
+                                key: _ccFieldKey,
+                                label: 'CC',
+                                hint: 'Enter CC name or email address...',
+                                selectedUserIds: _ccUserIds,
+                                directory: _recipientDirectory,
+                                contractShortName: _contractShortName,
+                                enabled: _contractShortName.isNotEmpty,
+                                onChanged: (List<String> value) => setState(() {
+                                  _ccUserIds
+                                    ..clear()
+                                    ..addAll(value);
+                                }),
+                                onRecipientPicked: _rememberRecipient,
+                              );
+                              final Widget bcc = _RecipientField(
+                                key: _bccFieldKey,
+                                label: 'BCC',
+                                hint: 'Enter BCC name or email address...',
+                                selectedUserIds: _bccUserIds,
+                                directory: _recipientDirectory,
+                                contractShortName: _contractShortName,
+                                enabled: _contractShortName.isNotEmpty,
+                                onChanged: (List<String> value) => setState(() {
+                                  _bccUserIds
+                                    ..clear()
+                                    ..addAll(value);
+                                }),
+                                onRecipientPicked: _rememberRecipient,
+                              );
+                              if (narrow) {
+                                return Column(
+                                  children: <Widget>[
+                                    cc,
+                                    const SizedBox(height: 8),
+                                    bcc,
+                                  ],
+                                );
+                              }
+                              return Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Expanded(child: cc),
+                                  const SizedBox(width: 8),
+                                  Expanded(child: bcc),
+                                ],
+                              );
+                            },
                       ),
                       const SizedBox(height: 8),
                       TextField(
@@ -916,73 +916,75 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
                       LayoutBuilder(
                         builder:
                             (BuildContext context, BoxConstraints constraints) {
-                          final bool narrow = constraints.maxWidth < 520;
-                          final Widget correspondence = TextField(
-                            controller: _correspondence,
-                            decoration: _composeDecoration(
-                              label: 'Correspondence Letter No',
-                              hint: 'Search or enter letter number...',
-                            ),
-                          );
-                          if (narrow) {
-                            return Column(
-                              children: <Widget>[
-                                _referenceCard(),
-                                const SizedBox(height: 8),
-                                correspondence,
-                              ],
-                            );
-                          }
-                          return Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Expanded(child: _referenceCard()),
-                              const SizedBox(width: 8),
-                              Expanded(child: correspondence),
-                            ],
-                          );
-                        },
+                              final bool narrow = constraints.maxWidth < 520;
+                              final Widget correspondence = TextField(
+                                controller: _correspondence,
+                                decoration: _composeDecoration(
+                                  label: 'Correspondence Letter No',
+                                  hint: 'Search or enter letter number...',
+                                ),
+                              );
+                              if (narrow) {
+                                return Column(
+                                  children: <Widget>[
+                                    _referenceCard(),
+                                    const SizedBox(height: 8),
+                                    correspondence,
+                                  ],
+                                );
+                              }
+                              return Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Expanded(child: _referenceCard()),
+                                  const SizedBox(width: 8),
+                                  Expanded(child: correspondence),
+                                ],
+                              );
+                            },
                       ),
                       const SizedBox(height: 12),
                       LayoutBuilder(
                         builder:
                             (BuildContext context, BoxConstraints constraints) {
-                          final bool narrow = constraints.maxWidth < 520;
-                          if (narrow) {
-                            return Column(
-                              children: <Widget>[
-                                _categoryBlock(),
-                                const SizedBox(height: 8),
-                                _requiredBlock(),
-                                const SizedBox(height: 8),
-                                _dateBlock(),
-                                const SizedBox(height: 8),
-                                _priorityBlock(),
-                              ],
-                            );
-                          }
-                          return Column(
-                            children: <Widget>[
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                              final bool narrow = constraints.maxWidth < 520;
+                              if (narrow) {
+                                return Column(
+                                  children: <Widget>[
+                                    _categoryBlock(),
+                                    const SizedBox(height: 8),
+                                    _requiredBlock(),
+                                    const SizedBox(height: 8),
+                                    _dateBlock(),
+                                    const SizedBox(height: 8),
+                                    _priorityBlock(),
+                                  ],
+                                );
+                              }
+                              return Column(
                                 children: <Widget>[
-                                  Expanded(child: _categoryBlock()),
-                                  const SizedBox(width: 8),
-                                  Expanded(child: _requiredBlock()),
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Expanded(child: _categoryBlock()),
+                                      const SizedBox(width: 8),
+                                      Expanded(child: _requiredBlock()),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Expanded(child: _dateBlock()),
+                                      const SizedBox(width: 8),
+                                      Expanded(child: _priorityBlock()),
+                                    ],
+                                  ),
                                 ],
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Expanded(child: _dateBlock()),
-                                  const SizedBox(width: 8),
-                                  Expanded(child: _priorityBlock()),
-                                ],
-                              ),
-                            ],
-                          );
-                        },
+                              );
+                            },
                       ),
                       const SizedBox(height: 12),
                       Row(
@@ -997,8 +999,7 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: OutlinedButton.icon(
-                              onPressed:
-                                  _busy ? null : _attachFromRepository,
+                              onPressed: _busy ? null : _attachFromRepository,
                               icon: const Icon(
                                 Icons.folder_open_outlined,
                                 size: 18,
@@ -1012,15 +1013,13 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
                           in _localAttachments)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading:
-                              const Icon(Icons.insert_drive_file_outlined),
+                          leading: const Icon(Icons.insert_drive_file_outlined),
                           title: Text(file.name),
                           subtitle: const Text('Local file'),
                           trailing: IconButton(
                             icon: const Icon(Icons.close),
-                            onPressed: () => setState(
-                              () => _localAttachments.remove(file),
-                            ),
+                            onPressed: () =>
+                                setState(() => _localAttachments.remove(file)),
                           ),
                         ),
                       for (final RepositoryItem item in _repoAttachments)
@@ -1031,9 +1030,8 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
                           subtitle: const Text('From repository'),
                           trailing: IconButton(
                             icon: const Icon(Icons.close),
-                            onPressed: () => setState(
-                              () => _repoAttachments.remove(item),
-                            ),
+                            onPressed: () =>
+                                setState(() => _repoAttachments.remove(item)),
                           ),
                         ),
                       const SizedBox(height: 12),
@@ -1086,11 +1084,13 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            backgroundColor:
-                                MailTheme.tagUnselectedBackground(context),
+                            backgroundColor: MailTheme.tagUnselectedBackground(
+                              context,
+                            ),
                             side: BorderSide(
-                              color: MailTheme.pillForeground(context)
-                                  .withValues(alpha: 0.55),
+                              color: MailTheme.pillForeground(
+                                context,
+                              ).withValues(alpha: 0.55),
                             ),
                             onPressed: _busy ? null : _openAddTagSheet,
                           ),
@@ -1109,9 +1109,7 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
             ],
           ),
           if (_busy)
-            const AppFullscreenLoader.blocking(
-              scrimColor: Color(0x33000000),
-            ),
+            const AppFullscreenLoader.blocking(scrimColor: Color(0x33000000)),
         ],
       ),
     );
@@ -1132,9 +1130,7 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
-        border: Border(
-          top: BorderSide(color: palette.borderSubtle),
-        ),
+        border: Border(top: BorderSide(color: palette.borderSubtle)),
       ),
       child: SafeArea(
         top: false,
@@ -1223,8 +1219,9 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
       filled: true,
       fillColor: palette.fieldFill,
       suffixIcon: suffixIcon,
-      floatingLabelBehavior:
-          label == null ? FloatingLabelBehavior.never : FloatingLabelBehavior.auto,
+      floatingLabelBehavior: label == null
+          ? FloatingLabelBehavior.never
+          : FloatingLabelBehavior.auto,
       border: OutlineInputBorder(
         borderRadius: radius,
         borderSide: BorderSide(color: scheme.outlineVariant),
@@ -1262,10 +1259,12 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
   }
 
   Widget _projectContractRow() {
-    final AsyncValue<List<MailComposeProject>> projectsAsync =
-        ref.watch(mailComposeProjectsProvider);
-    final AsyncValue<List<MailComposeContract>> contractsAsync =
-        ref.watch(mailComposeContractsProvider(_projectId ?? ''));
+    final AsyncValue<List<MailComposeProject>> projectsAsync = ref.watch(
+      mailComposeProjectsProvider,
+    );
+    final AsyncValue<List<MailComposeContract>> contractsAsync = ref.watch(
+      mailComposeContractsProvider(_projectId ?? ''),
+    );
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1312,9 +1311,10 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
                   });
                 }
               }
-              final String? dropdownProjectValue = uniqueProjects.any(
-                (MailComposeProject p) => p.projectId == _projectId,
-              )
+              final String? dropdownProjectValue =
+                  uniqueProjects.any(
+                    (MailComposeProject p) => p.projectId == _projectId,
+                  )
                   ? _projectId
                   : null;
               return _dropdownShell(
@@ -1372,17 +1372,17 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
               if (!_userChangedContract) {
                 final MailComposeContract? resolvedContract =
                     resolveComposeContract(
-                  contracts: uniqueContracts,
-                  contractId: _contractId,
-                  contractShortName: _contractShortName,
-                  contractName: _pendingContractName,
-                  referenceId: _referenceId,
-                );
+                      contracts: uniqueContracts,
+                      contractId: _contractId,
+                      contractShortName: _contractShortName,
+                      contractName: _pendingContractName,
+                      referenceId: _referenceId,
+                    );
                 if (resolvedContract != null) {
                   final String resolvedShortName =
                       resolvedContract.contractShortName.trim().isNotEmpty
-                          ? resolvedContract.contractShortName.trim()
-                          : resolvedContract.contractName.trim();
+                      ? resolvedContract.contractShortName.trim()
+                      : resolvedContract.contractName.trim();
                   if (_contractId != resolvedContract.contractId ||
                       _contractShortName != resolvedShortName) {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1532,8 +1532,8 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
                 child: Text(
                   'Select category',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               for (final String category in _categories)
@@ -1661,35 +1661,36 @@ class _MailComposePageState extends ConsumerState<MailComposePage> {
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: priorities.map((String priority) {
-            final bool selected = _priority == priority;
-            return ChoiceChip(
-              label: Text(priority),
-              selected: selected,
-              showCheckmark: false,
-              onSelected: (_) => setState(() => _priority = priority),
-              labelStyle: TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-                color: selected
-                    ? Theme.of(context).colorScheme.onPrimary
-                    : MailTheme.heading(context),
-              ),
-              selectedColor: Theme.of(context).colorScheme.primary,
-              backgroundColor: AppPalette.of(context).fieldFill,
-              side: BorderSide(
-                color: selected
-                    ? Theme.of(context).colorScheme.primary
-                    : Theme.of(context)
-                        .colorScheme
-                        .outlineVariant
-                        .withValues(alpha: 0.75),
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-            );
-          }).toList(growable: false),
+          children: priorities
+              .map((String priority) {
+                final bool selected = _priority == priority;
+                return ChoiceChip(
+                  label: Text(priority),
+                  selected: selected,
+                  showCheckmark: false,
+                  onSelected: (_) => setState(() => _priority = priority),
+                  labelStyle: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    color: selected
+                        ? Theme.of(context).colorScheme.onPrimary
+                        : MailTheme.heading(context),
+                  ),
+                  selectedColor: Theme.of(context).colorScheme.primary,
+                  backgroundColor: AppPalette.of(context).fieldFill,
+                  side: BorderSide(
+                    color: selected
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(
+                            context,
+                          ).colorScheme.outlineVariant.withValues(alpha: 0.75),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                );
+              })
+              .toList(growable: false),
         ),
       ],
     );
@@ -1910,13 +1911,7 @@ class _RecipientFieldState extends ConsumerState<_RecipientField> {
               child: recipientsAsync.when(
                 loading: () => const Padding(
                   padding: EdgeInsets.all(16),
-                  child: Center(
-                    child: SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
+                  child: Center(child: AppSmallLoader(size: 22)),
                 ),
                 error: (Object error, StackTrace _) => Padding(
                   padding: const EdgeInsets.all(14),
@@ -1943,9 +1938,9 @@ class _RecipientFieldState extends ConsumerState<_RecipientField> {
                     itemCount: results.length,
                     separatorBuilder: (BuildContext context, int index) =>
                         Divider(
-                      height: 1,
-                      color: scheme.outlineVariant.withValues(alpha: 0.5),
-                    ),
+                          height: 1,
+                          color: scheme.outlineVariant.withValues(alpha: 0.5),
+                        ),
                     itemBuilder: (BuildContext context, int index) {
                       final MailRecipient recipient = results[index];
                       return ListTile(
@@ -1963,11 +1958,11 @@ class _RecipientFieldState extends ConsumerState<_RecipientField> {
                         subtitle: Text(
                           <String>[
                             if (recipient.userId.isNotEmpty) recipient.userId,
-                            if (recipient.emailId.isNotEmpty)
-                              recipient.emailId,
+                            if (recipient.emailId.isNotEmpty) recipient.emailId,
                           ].join('\n'),
                         ),
-                        isThreeLine: recipient.userId.isNotEmpty &&
+                        isThreeLine:
+                            recipient.userId.isNotEmpty &&
                             recipient.emailId.isNotEmpty,
                         onTap: () => _addRecipient(recipient),
                       );
@@ -1999,18 +1994,18 @@ Widget _composeTagChip({
 
   final WidgetStateProperty<Color?> color =
       WidgetStateProperty.resolveWith<Color?>((Set<WidgetState> states) {
-    if (states.contains(WidgetState.selected)) {
-      return selectedBg;
-    }
-    return unselectedBg;
-  });
+        if (states.contains(WidgetState.selected)) {
+          return selectedBg;
+        }
+        return unselectedBg;
+      });
   final WidgetStateProperty<BorderSide?> side =
       WidgetStateProperty.resolveWith<BorderSide?>((Set<WidgetState> states) {
-    if (states.contains(WidgetState.selected)) {
-      return BorderSide(color: selectedBorder, width: 1.5);
-    }
-    return BorderSide(color: unselectedBorder);
-  });
+        if (states.contains(WidgetState.selected)) {
+          return BorderSide(color: selectedBorder, width: 1.5);
+        }
+        return BorderSide(color: unselectedBorder);
+      });
 
   if (onDeleted != null) {
     return InputChip(
@@ -2040,7 +2035,9 @@ Widget _composeTagChip({
       color: selected ? selectedFg : unselectedFg,
       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
     ),
-    side: side.resolve(selected ? <WidgetState>{WidgetState.selected} : const <WidgetState>{}),
+    side: side.resolve(
+      selected ? <WidgetState>{WidgetState.selected} : const <WidgetState>{},
+    ),
     onSelected: onSelected,
   );
 }
@@ -2105,8 +2102,7 @@ class _ComposeAddTagSheetState extends State<_ComposeAddTagSheet> {
     final String query = _search.text.trim().toLowerCase();
     final List<String> filtered = widget.suggestedTags
         .where(
-          (String tag) =>
-              query.isEmpty || tag.toLowerCase().contains(query),
+          (String tag) => query.isEmpty || tag.toLowerCase().contains(query),
         )
         .toList(growable: false);
     final List<String> customSelected = widget.selectedTags
@@ -2122,9 +2118,9 @@ class _ComposeAddTagSheetState extends State<_ComposeAddTagSheet> {
           children: <Widget>[
             Text(
               'Add tags',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
             TextField(

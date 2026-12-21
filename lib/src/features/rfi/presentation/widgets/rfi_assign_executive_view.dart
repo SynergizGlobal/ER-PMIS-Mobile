@@ -13,6 +13,7 @@ import 'package:er_pmis_mobile/src/features/rfi/domain/entities/rfi_assign_execu
 import 'package:er_pmis_mobile/src/features/rfi/presentation/providers/rfi_assign_executive_provider.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_assign_executive_table.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_content_loader.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 class RfiAssignExecutiveView extends ConsumerWidget {
   const RfiAssignExecutiveView({super.key, this.showTitle = true});
@@ -412,14 +413,7 @@ class _AssignTabState extends ConsumerState<_AssignTab> {
                       ),
                       onPressed: busy ? null : () => _submit(controller),
                       child: form.submitting
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
+                          ? AppSmallLoader.onDark(size: 20)
                           : const Text('Submit'),
                     ),
                     const SizedBox(width: 12),
@@ -651,11 +645,7 @@ class _AssignMultiField extends StatelessWidget {
                     if (loading)
                       const Padding(
                         padding: EdgeInsets.only(top: 4, right: 8),
-                        child: SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
+                        child: AppSmallLoader(size: 18),
                       ),
                     if (onClearAll != null)
                       IconButton(

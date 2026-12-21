@@ -7,6 +7,7 @@ import 'package:er_pmis_mobile/src/app/config/app_config_controller.dart';
 import 'package:er_pmis_mobile/src/app/theme/app_theme.dart';
 import 'package:er_pmis_mobile/src/core/network/user_friendly_error_message.dart';
 import 'package:er_pmis_mobile/src/core/widgets/app_dialog.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 import 'package:er_pmis_mobile/src/features/rfi/data/datasources/rfi_log_remote_data_source.dart';
 import 'package:er_pmis_mobile/src/features/rfi/data/rfi_log_print.dart';
 import 'package:er_pmis_mobile/src/features/rfi/domain/entities/rfi_log_report.dart';
@@ -231,16 +232,7 @@ class _RfiLogPreviewDialogState extends ConsumerState<RfiLogPreviewDialog> {
                         ),
                         onPressed: _report == null || _printing ? null : _print,
                         child: _printing
-                            ? SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onPrimary,
-                                ),
-                              )
+                            ? const AppSmallLoader.onDark(size: 18)
                             : const Text('Print'),
                       ),
                     ],

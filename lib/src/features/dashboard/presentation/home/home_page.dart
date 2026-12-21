@@ -1,14 +1,13 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:er_pmis_mobile/src/core/widgets/app_fullscreen_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:er_pmis_mobile/src/app/theme/app_theme.dart';
+import 'package:er_pmis_mobile/src/core/constants/app_assets.dart';
 import 'package:er_pmis_mobile/src/core/network/user_friendly_error_message.dart';
-import 'package:er_pmis_mobile/src/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_fullscreen_loader.dart';
+import 'package:er_pmis_mobile/src/features/dashboard/data/dashboard_export.dart';
 import 'package:er_pmis_mobile/src/features/dashboard/domain/entities/home_dashboard_data.dart';
 import 'package:er_pmis_mobile/src/features/dashboard/presentation/home/providers/home_dashboard_provider.dart';
-import 'package:er_pmis_mobile/src/features/dashboard/presentation/home/widgets/swr_map_dialog.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -21,184 +20,300 @@ class HomePage extends ConsumerWidget {
     final AsyncValue<HomeDashboardData> dashboard = ref.watch(
       homeDashboardProvider,
     );
-    final String viewerUserId =
-        ref.watch(authControllerProvider).valueOrNull?.userId.trim() ?? '';
-    final NumberFormat numberFormat = NumberFormat('#,##0.00');
 
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final double minHeight = constraints.hasBoundedHeight
-            ? constraints.maxHeight
-            : 0;
-        final double minWidth = constraints.hasBoundedWidth
-            ? constraints.maxWidth
-            : 0;
-
-        return RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(homeDashboardProvider);
-            await ref.read(homeDashboardProvider.future);
-          },
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: minWidth,
-                minHeight: minHeight,
-              ),
-              child: dashboard.when(
-                loading: () => const AppFullscreenLoader(),
-                error: (Object error, StackTrace stackTrace) {
-                  final String message = error is DioException
-                      ? userFriendlyErrorMessage(error)
-                      : error.toString();
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Text(message, textAlign: TextAlign.center),
-                          const SizedBox(height: 12),
-                          FilledButton(
-                            onPressed: () =>
-                                ref.invalidate(homeDashboardProvider),
-                            child: const Text('Retry'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-                data: (HomeDashboardData data) => _DashboardBody(
-                  data: data,
-                  numberFormat: numberFormat,
-                  viewerUserId: viewerUserId,
-                ),
-              ),
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        Image.asset(
+          AppAssets.dashboardBackground,
+          fit: BoxFit.cover,
+          alignment: Alignment.center,
+          errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF0F2A5C)),
+        ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: <Color>[Color(0x66FFFFFF), Color(0x33FFFFFF)],
             ),
           ),
-        );
-      },
+        ),
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double minHeight = constraints.hasBoundedHeight
+                ? constraints.maxHeight
+                : 0;
+            final double minWidth = constraints.hasBoundedWidth
+                ? constraints.maxWidth
+                : 0;
+            return RefreshIndicator(
+              onRefresh: () async {
+                ref.invalidate(homeDashboardProvider);
+                await ref.read(homeDashboardProvider.future);
+              },
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: minWidth,
+                    minHeight: minHeight,
+                  ),
+                  child: dashboard.when(
+                    loading: () => const AppFullscreenLoader(),
+                    error: (Object error, StackTrace stackTrace) {
+                      final String message = error is DioException
+                          ? userFriendlyErrorMessage(error)
+                          : error.toString();
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.92),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Text(message, textAlign: TextAlign.center),
+                                  const SizedBox(height: 12),
+                                  FilledButton(
+                                    onPressed: () =>
+                                        ref.invalidate(homeDashboardProvider),
+                                    child: const Text('Retry'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                    data: (HomeDashboardData data) =>
+                        _DashboardBody(data: data),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 }
 
-class _DashboardBody extends StatelessWidget {
-  const _DashboardBody({
-    required this.data,
-    required this.numberFormat,
-    required this.viewerUserId,
-  });
+class _DashboardBody extends StatefulWidget {
+  const _DashboardBody({required this.data});
 
   final HomeDashboardData data;
-  final NumberFormat numberFormat;
-  final String viewerUserId;
+
+  @override
+  State<_DashboardBody> createState() => _DashboardBodyState();
+}
+
+class _DashboardBodyState extends State<_DashboardBody> {
+  String _projectId = '';
+  bool _exporting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncDefaultProject();
+  }
+
+  @override
+  void didUpdateWidget(_DashboardBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.data.projects != widget.data.projects) {
+      _syncDefaultProject();
+    }
+  }
+
+  void _syncDefaultProject() {
+    final List<DashboardProject> projects = widget.data.projects;
+    if (projects.length == 1) {
+      _projectId = projects.single.projectId;
+      return;
+    }
+    if (_projectId.isNotEmpty &&
+        projects.every(
+          (DashboardProject project) => project.projectId != _projectId,
+        )) {
+      _projectId = '';
+    }
+  }
+
+  Future<void> _exportCsv() async {
+    await _runExport(() {
+      return shareDashboardCsv(data: widget.data, projectId: _projectId);
+    });
+  }
+
+  Future<void> _generateReport() async {
+    await _runExport(() {
+      return shareDashboardPdf(data: widget.data, projectId: _projectId);
+    });
+  }
+
+  Future<void> _runExport(Future<void> Function() action) async {
+    if (_exporting) {
+      return;
+    }
+    setState(() => _exporting = true);
+    try {
+      await action();
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) {
+        setState(() => _exporting = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final HomeDashboardData data = widget.data;
+    final DashboardKpis kpis = data.kpisFor(projectId: _projectId);
     final AppPalette palette = AppPalette.of(context);
-    final ColorScheme colors = Theme.of(context).colorScheme;
 
-    return ColoredBox(
-      color: colors.surface,
-      child: SizedBox(
-        width: double.infinity,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.88),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
+              boxShadow: const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x1F0F2A5C),
+                  blurRadius: 24,
+                  offset: Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          'Project Management Dashboard',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: colors.onSurface,
-                              ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton.tonalIcon(
-                        onPressed: () => showSwrMapDialog(context),
-                        icon: const Icon(Icons.map_outlined, size: 18),
-                        label: const Text('Project Map'),
-                        style: FilledButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          minimumSize: const Size(0, 36),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: palette.success.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: Row(
-                          children: <Widget>[
-                            Icon(
-                              Icons.wifi_rounded,
-                              size: 14,
-                              color: palette.success,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Live',
-                              style: TextStyle(
-                                color: palette.success,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  Text(
+                    'EASTERN RAILWAY – PMIS',
+                    style: TextStyle(
+                      color: palette.mutedText,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Project Management Dashboard',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF0F2A5C),
+                    ),
                   ),
                   const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: _dropdownValue(data),
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: const BorderSide(color: Color(0xFFCFD8E3)),
+                      ),
+                    ),
+                    items: <DropdownMenuItem<String>>[
+                      if (data.projects.length != 1)
+                        const DropdownMenuItem<String>(
+                          value: '',
+                          child: Text('All Projects'),
+                        ),
+                      for (final DashboardProject project in data.projects)
+                        DropdownMenuItem<String>(
+                          value: project.projectId,
+                          child: Text(
+                            project.projectName,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (String? value) {
+                      setState(() => _projectId = value ?? '');
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFDCF5E3),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(
+                            Icons.circle,
+                            size: 10,
+                            color: Color(0xFF16A34A),
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Live',
+                            style: TextStyle(
+                              color: Color(0xFF166534),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Expanded(
-                        child: _KpiCard(
-                          icon: Icons.work_outline_rounded,
-                          label: 'Total projects',
-                          value: '${data.totalProjects}',
-                          unit: 'projects',
+                        child: OutlinedButton.icon(
+                          onPressed: _exporting ? null : _exportCsv,
+                          icon: const Icon(Icons.download_outlined, size: 18),
+                          label: const Text('Export'),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: _KpiCard(
-                          icon: Icons.straighten_rounded,
-                          label: 'Total length',
-                          value: numberFormat.format(data.totalLengthKm),
-                          unit: 'km',
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _KpiCard(
-                          icon: Icons.workspace_premium_outlined,
-                          label: 'Commissioned',
-                          value: numberFormat.format(data.commissionedKm),
-                          unit: 'km',
+                        child: FilledButton.icon(
+                          onPressed: _exporting ? null : _generateReport,
+                          icon: const Icon(
+                            Icons.description_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('Generate Report'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF0F2A5C),
+                          ),
                         ),
                       ),
                     ],
@@ -206,569 +321,212 @@ class _DashboardBody extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-            _OrgChart(
-              data: data,
-              highlightIds: data.orgHighlightIds(viewerUserId),
-              onSelect: (DashboardOrgUser user) =>
-                  _showOrgUserSheet(context, user),
-            ),
-            const SizedBox(height: 24),
-          ],
-        ),
+          ),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final bool twoCol = constraints.maxWidth >= 360;
+              final List<Widget> cards = <Widget>[
+                _StatCard(
+                  icon: Icons.work_outline_rounded,
+                  iconFill: const Color(0xFFFBE0E3),
+                  iconColor: const Color(0xFFC1121F),
+                  accent: const Color(0xFFC1121F),
+                  label: 'TOTAL\nPROJECTS',
+                  value: '${kpis.totalProjects}',
+                  unit: kpis.projectUnit,
+                  inlineUnit: true,
+                ),
+                _StatCard(
+                  icon: Icons.straighten_rounded,
+                  iconFill: const Color(0xFFFBE0E3),
+                  iconColor: const Color(0xFFC1121F),
+                  accent: const Color(0xFFC1121F),
+                  label: 'TOTAL\nLENGTH',
+                  value: kpis.totalLengthLabel,
+                  unit: 'km',
+                ),
+                _StatCard(
+                  icon: Icons.workspace_premium_outlined,
+                  iconFill: const Color(0xFFDCF3E2),
+                  iconColor: const Color(0xFF198754),
+                  accent: const Color(0xFF198754),
+                  label: 'COMMISSIONED',
+                  value: kpis.commissionedLabel,
+                  unit: 'km',
+                ),
+                _StatCard(
+                  icon: Icons.groups_outlined,
+                  iconFill: const Color(0xFFDBEAFB),
+                  iconColor: const Color(0xFF1A5FC4),
+                  accent: const Color(0xFF1A5FC4),
+                  label: 'IN PROGRESS',
+                  value: kpis.inProgressLabel,
+                  unit: 'km',
+                ),
+              ];
+              if (!twoCol) {
+                return Column(
+                  children: <Widget>[
+                    for (int i = 0; i < cards.length; i++) ...<Widget>[
+                      if (i > 0) const SizedBox(height: 8),
+                      cards[i],
+                    ],
+                  ],
+                );
+              }
+              return Column(
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(child: cards[0]),
+                      const SizedBox(width: 8),
+                      Expanded(child: cards[1]),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: <Widget>[
+                      Expanded(child: cards[2]),
+                      const SizedBox(width: 8),
+                      Expanded(child: cards[3]),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
       ),
     );
   }
 
-  void _showOrgUserSheet(BuildContext context, DashboardOrgUser user) {
-    final List<DashboardProject> assigned = user.userTypeFk == 'CAO'
-        ? data.projects
-        : data.projects
-              .where(
-                (DashboardProject project) =>
-                    user.projectName.isNotEmpty &&
-                    project.projectName == user.projectName,
-              )
-              .toList(growable: false);
-
-    final AppPalette palette = AppPalette.of(context);
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      showDragHandle: true,
-      backgroundColor: palette.cardSurface,
-      builder: (BuildContext context) {
-        final TextStyle? muted = Theme.of(
-          context,
-        ).textTheme.bodyMedium?.copyWith(color: palette.mutedText);
-        return SafeArea(
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-            children: <Widget>[
-              Text(
-                user.designation,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: colors.onSurface,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                user.userName.isEmpty ? user.userId : user.userName,
-                style: muted,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '${user.projectCount} ${user.projectCount == 1 ? 'Project' : 'Projects'}',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: colors.onSurface,
-                ),
-              ),
-              if (assigned.isEmpty) ...<Widget>[
-                const SizedBox(height: 16),
-                Text('No projects assigned', style: muted),
-              ] else ...<Widget>[
-                const SizedBox(height: 16),
-                ...assigned.map((DashboardProject project) {
-                  return ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    iconColor: colors.primary,
-                    leading: const Icon(Icons.account_tree_outlined),
-                    title: Text(
-                      project.projectName,
-                      style: TextStyle(color: colors.onSurface),
-                    ),
-                    subtitle: Text(
-                      <String>[
-                        project.projectTypeName,
-                        if (project.status.isNotEmpty) project.status,
-                      ].join(' · '),
-                      style: muted,
-                    ),
-                  );
-                }),
-              ],
-            ],
-          ),
-        );
-      },
+  String? _dropdownValue(HomeDashboardData data) {
+    if (data.projects.length == 1) {
+      return data.projects.single.projectId;
+    }
+    if (_projectId.isEmpty) {
+      return '';
+    }
+    final bool exists = data.projects.any(
+      (DashboardProject project) => project.projectId == _projectId,
     );
+    return exists ? _projectId : '';
   }
 }
 
-class _OrgChart extends StatefulWidget {
-  const _OrgChart({
-    required this.data,
-    required this.highlightIds,
-    required this.onSelect,
+class _StatCard extends StatelessWidget {
+  const _StatCard({
+    required this.icon,
+    required this.iconFill,
+    required this.iconColor,
+    required this.accent,
+    required this.label,
+    required this.value,
+    required this.unit,
+    this.inlineUnit = false,
   });
 
-  final HomeDashboardData data;
-  final Set<String> highlightIds;
-  final ValueChanged<DashboardOrgUser> onSelect;
-
-  @override
-  State<_OrgChart> createState() => _OrgChartState();
-}
-
-class _OrgChartState extends State<_OrgChart> {
-  final ScrollController _controller = ScrollController(
-    keepScrollOffset: false,
-  );
-  String _pinnedKey = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _schedulePin();
-  }
-
-  @override
-  void didUpdateWidget(_OrgChart oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (_userKey(oldWidget.data) != _userKey(widget.data)) {
-      _schedulePin();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  String _userKey(HomeDashboardData data) {
-    return data.orgUsers.map((DashboardOrgUser user) => user.userId).join('\n');
-  }
-
-  void _schedulePin() {
-    final String key = _userKey(widget.data);
-    if (_pinnedKey == key) {
-      return;
-    }
-    _pinnedKey = key;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _pinRoot());
-  }
-
-  void _pinRoot() {
-    if (!mounted || !_controller.hasClients) {
-      return;
-    }
-    final double maxExtent = _controller.position.maxScrollExtent;
-    if (maxExtent <= 0) {
-      return;
-    }
-    _controller.jumpTo(maxExtent / 2);
-  }
+  final IconData icon;
+  final Color iconFill;
+  final Color iconColor;
+  final Color accent;
+  final String label;
+  final String value;
+  final String unit;
+  final bool inlineUnit;
 
   @override
   Widget build(BuildContext context) {
-    final List<OrgChartNode> forest = widget.data.orgForest;
-    if (forest.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final double viewport = constraints.maxWidth;
-        return ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
-          child: SingleChildScrollView(
-            controller: _controller,
-            scrollDirection: Axis.horizontal,
-            primary: false,
-            physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: viewport.isFinite ? viewport : 0,
-              ),
+    return Container(
+      constraints: const BoxConstraints(minHeight: 108),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.95)),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0x1F0F2A5C),
+            blurRadius: 20,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        children: <Widget>[
+          Container(width: 4, color: accent),
+          const SizedBox(width: 10),
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: iconFill,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Icon(icon, color: iconColor),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(0, 12, 10, 12),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  for (
-                    int index = 0;
-                    index < forest.length;
-                    index++
-                  ) ...<Widget>[
-                    if (index > 0) const SizedBox(height: 16),
-                    _OrgRoot(
-                      node: forest[index],
-                      highlightIds: widget.highlightIds,
-                      onSelect: widget.onSelect,
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                      height: 1.25,
+                      color: Color(0xFF1F2A44),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  if (inlineUnit)
+                    Text.rich(
+                      TextSpan(
+                        children: <InlineSpan>[
+                          TextSpan(
+                            text: value,
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F2A5C),
+                            ),
+                          ),
+                          TextSpan(
+                            text: ' $unit',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: Color(0xFF0F2A5C),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else ...<Widget>[
+                    Text(
+                      value,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F2A5C),
+                      ),
+                    ),
+                    Text(
+                      unit,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF0F2A5C),
+                      ),
                     ),
                   ],
                 ],
               ),
             ),
           ),
-        );
-      },
-    );
-  }
-}
-
-class _OrgRoot extends StatelessWidget {
-  const _OrgRoot({
-    required this.node,
-    required this.highlightIds,
-    required this.onSelect,
-  });
-
-  static const double columnWidth = 148;
-  static const double gap = 12;
-
-  final OrgChartNode node;
-  final Set<String> highlightIds;
-  final ValueChanged<DashboardOrgUser> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final List<OrgChartNode> children = node.children;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: <Widget>[
-        _OrgCard(
-          user: node.user,
-          highlighted: _isHighlighted(node.user.userId, highlightIds),
-          width: columnWidth,
-          onTap: () => onSelect(node.user),
-        ),
-        if (children.isNotEmpty) ...<Widget>[
-          _OrgRowLinks(
-            count: children.length,
-            columnWidth: columnWidth,
-            gap: gap,
-          ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              for (int index = 0; index < children.length; index++) ...<Widget>[
-                if (index > 0) const SizedBox(width: gap),
-                SizedBox(
-                  width: columnWidth,
-                  child: _OrgBranch(
-                    node: children[index],
-                    highlightIds: highlightIds,
-                    onSelect: onSelect,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-bool _isHighlighted(String userId, Set<String> highlightIds) {
-  // TODO: re-enable role-based home card fade
-  // Org cards currently stay fully visible for every login user.
-  // Restore viewer-scoped fade with the line below (self + direct reports).
-  // return highlightIds.isEmpty || highlightIds.contains(userId);
-  return true;
-}
-
-class _OrgBranch extends StatelessWidget {
-  const _OrgBranch({
-    required this.node,
-    required this.highlightIds,
-    required this.onSelect,
-  });
-
-  final OrgChartNode node;
-  final Set<String> highlightIds;
-  final ValueChanged<DashboardOrgUser> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        _OrgCard(
-          user: node.user,
-          highlighted: _isHighlighted(node.user.userId, highlightIds),
-          onTap: () => onSelect(node.user),
-        ),
-        if (node.children.isNotEmpty)
-          for (
-            int index = 0;
-            index < node.children.length;
-            index++
-          ) ...<Widget>[
-            const _OrgStem(),
-            _OrgBranch(
-              node: node.children[index],
-              highlightIds: highlightIds,
-              onSelect: onSelect,
-            ),
-          ],
-      ],
-    );
-  }
-}
-
-class _OrgRowLinks extends StatelessWidget {
-  const _OrgRowLinks({
-    required this.count,
-    required this.columnWidth,
-    required this.gap,
-  });
-
-  final int count;
-  final double columnWidth;
-  final double gap;
-
-  @override
-  Widget build(BuildContext context) {
-    final double width = count * columnWidth + (count - 1) * gap;
-    return SizedBox(
-      width: width,
-      height: 28,
-      child: CustomPaint(
-        painter: _OrgRowLinksPainter(
-          color: _orgLineColor(context),
-          count: count,
-          columnWidth: columnWidth,
-          gap: gap,
-        ),
-      ),
-    );
-  }
-}
-
-class _OrgRowLinksPainter extends CustomPainter {
-  const _OrgRowLinksPainter({
-    required this.color,
-    required this.count,
-    required this.columnWidth,
-    required this.gap,
-  });
-
-  final Color color;
-  final int count;
-  final double columnWidth;
-  final double gap;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double barY = 12;
-    final double midX = size.width / 2;
-    _paintOrgLine(canvas, Offset(midX, 0), Offset(midX, barY), color);
-    if (count > 1) {
-      final double left = columnWidth / 2;
-      final double right = size.width - columnWidth / 2;
-      _paintOrgLine(canvas, Offset(left, barY), Offset(right, barY), color);
-    }
-    for (int index = 0; index < count; index++) {
-      final double x = index * (columnWidth + gap) + columnWidth / 2;
-      _paintOrgLine(canvas, Offset(x, barY), Offset(x, size.height), color);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_OrgRowLinksPainter oldDelegate) {
-    return oldDelegate.color != color ||
-        oldDelegate.count != count ||
-        oldDelegate.columnWidth != columnWidth ||
-        oldDelegate.gap != gap;
-  }
-}
-
-class _OrgStem extends StatelessWidget {
-  const _OrgStem();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 14,
-      child: CustomPaint(painter: _OrgStemPainter(_orgLineColor(context))),
-    );
-  }
-}
-
-class _OrgStemPainter extends CustomPainter {
-  const _OrgStemPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double x = size.width / 2;
-    _paintOrgLine(canvas, Offset(x, 0), Offset(x, size.height), color);
-  }
-
-  @override
-  bool shouldRepaint(_OrgStemPainter oldDelegate) {
-    return oldDelegate.color != color;
-  }
-}
-
-Color _orgLineColor(BuildContext context) {
-  final bool isDark = Theme.of(context).brightness == Brightness.dark;
-  return isDark ? const Color(0xFFF4F7FB) : const Color(0xFF1E3F66);
-}
-
-void _paintOrgLine(Canvas canvas, Offset start, Offset end, Color color) {
-  final bool lightLine = color.computeLuminance() > 0.5;
-  final Paint halo = Paint()
-    ..color = lightLine ? const Color(0x99000000) : const Color(0x99FFFFFF)
-    ..strokeWidth = 5
-    ..strokeCap = StrokeCap.butt;
-  final Paint line = Paint()
-    ..color = color
-    ..strokeWidth = 2.5
-    ..strokeCap = StrokeCap.butt;
-  canvas.drawLine(start, end, halo);
-  canvas.drawLine(start, end, line);
-}
-
-class _OrgCard extends StatelessWidget {
-  const _OrgCard({
-    required this.user,
-    required this.onTap,
-    this.highlighted = false,
-    this.width,
-  });
-
-  final DashboardOrgUser user;
-  final VoidCallback onTap;
-  final bool highlighted;
-  final double? width;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = AppPalette.of(context);
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final bool hasProjects = user.projectCount > 0;
-    final BorderRadius radius = BorderRadius.circular(AppTheme.cardRadius);
-    final Color surface = highlighted
-        ? (isDark ? colors.surface : Colors.white)
-        : palette.cardSurface.withValues(alpha: isDark ? 0.42 : 0.55);
-    return Opacity(
-      opacity: highlighted ? 1 : 0.55,
-      child: SizedBox(
-        width: width ?? double.infinity,
-        height: 96,
-        child: Material(
-          color: surface,
-          elevation: highlighted ? 2 : 0,
-          shadowColor: Colors.black26,
-          borderRadius: radius,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: radius,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                borderRadius: radius,
-                border: Border.all(
-                  width: highlighted ? 1.5 : 1,
-                  color: highlighted
-                      ? (hasProjects
-                            ? colors.primary.withValues(
-                                alpha: isDark ? 0.7 : 0.45,
-                              )
-                            : colors.outlineVariant)
-                      : colors.outlineVariant.withValues(alpha: 0.55),
-                ),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  Text(
-                    user.designation.isEmpty ? user.userName : user.designation,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 12,
-                      height: 1.2,
-                      color: isDark ? colors.onSurface : AppTheme.brandPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${user.projectCount} ${user.projectCount == 1 ? 'Project' : 'Projects'}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: palette.mutedText,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _KpiCard extends StatelessWidget {
-  const _KpiCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.unit,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final String unit;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette palette = AppPalette.of(context);
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    return Container(
-      constraints: const BoxConstraints(minHeight: 120),
-      padding: AppTheme.cardPadding,
-      decoration: BoxDecoration(
-        color: palette.kpiFill,
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-        border: Border.all(color: colors.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(icon, size: 18, color: colors.primary),
-          const SizedBox(height: 8),
-          Text(
-            label.toUpperCase(),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.3,
-              color: palette.mutedText,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 16,
-              color: colors.onSurface,
-            ),
-          ),
-          Text(unit, style: TextStyle(fontSize: 10, color: palette.mutedText)),
         ],
       ),
     );

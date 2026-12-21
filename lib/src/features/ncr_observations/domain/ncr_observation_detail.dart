@@ -164,7 +164,7 @@ class NcrObservationDetail {
   }
 }
 
-/// Absolute URL for an NCR/quality file path under the SWR base URL.
+/// Absolute URL for an NCR/quality file path under the ER PMIS base URL.
 String ncrAttachmentAbsoluteUrl({
   required String baseUrl,
   required String filePath,

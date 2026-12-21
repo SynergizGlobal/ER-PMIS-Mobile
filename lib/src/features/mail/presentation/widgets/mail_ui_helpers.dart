@@ -9,7 +9,7 @@ class MailColors {
   static const Color unreadDot = Color(0xFFC1121F);
 }
 
-/// Theme-aware tokens for mail UI (light keeps existing SWR mail look).
+/// Theme-aware tokens for mail UI (light keeps the existing mail look).
 class MailTheme {
   const MailTheme._();
 

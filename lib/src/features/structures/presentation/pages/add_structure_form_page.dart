@@ -12,6 +12,7 @@ import 'package:er_pmis_mobile/src/features/structures/data/datasources/structur
 import 'package:er_pmis_mobile/src/features/structures/domain/structure_form.dart';
 import 'package:er_pmis_mobile/src/features/structures/domain/structure_parse.dart';
 import 'package:er_pmis_mobile/src/features/structures/presentation/providers/structure_form_provider.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 class AddStructureFormPage extends ConsumerStatefulWidget {
   const AddStructureFormPage({super.key, this.projectId = ''});
@@ -141,8 +142,7 @@ class _AddStructureFormPageState extends ConsumerState<AddStructureFormPage> {
     final bool loadingDetail =
         detailAsync != null && detailAsync.isLoading && !_seeded;
     final bool loadFailed =
-        !_seeded &&
-        (masterAsync.hasError || (detailAsync?.hasError ?? false));
+        !_seeded && (masterAsync.hasError || (detailAsync?.hasError ?? false));
     final bool busy = _saving || loadingMaster || loadingDetail;
 
     return Scaffold(
@@ -351,10 +351,7 @@ class _AddStructureFormPageState extends ConsumerState<AddStructureFormPage> {
           for (final StructureProjectOption option in options)
             DropdownMenuItem<String>(
               value: option.projectId,
-              child: Text(
-                option.displayLabel,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text(option.displayLabel, overflow: TextOverflow.ellipsis),
             ),
         ],
         onChanged: busy || _editing
@@ -388,11 +385,7 @@ class _AddStructureFormPageState extends ConsumerState<AddStructureFormPage> {
         padding: const EdgeInsets.only(top: 4),
         child: Row(
           children: <Widget>[
-            const SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
+            AppSmallLoader(size: 14),
             const SizedBox(width: 8),
             Text(
               'Loading project chainage…',
@@ -411,7 +404,9 @@ class _AddStructureFormPageState extends ConsumerState<AddStructureFormPage> {
             Expanded(
               child: Text(
                 _chainageError!,
-                style: style?.copyWith(color: Theme.of(context).colorScheme.error),
+                style: style?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
               ),
             ),
             TextButton(
@@ -605,10 +600,9 @@ class _AddStructureFormPageState extends ConsumerState<AddStructureFormPage> {
             ? viewport
             : _tableMinWidth;
         return ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context).copyWith(
-            overscroll: false,
-            physics: const ClampingScrollPhysics(),
-          ),
+          behavior: ScrollConfiguration.of(
+            context,
+          ).copyWith(overscroll: false, physics: const ClampingScrollPhysics()),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             primary: false,
@@ -888,8 +882,7 @@ class _AddStructureFormPageState extends ConsumerState<AddStructureFormPage> {
         }
 
         if (from != null && to != null && from > to) {
-          row.toChainageError =
-              'To chainage must be ≥ from chainage';
+          row.toChainageError = 'To chainage must be ≥ from chainage';
           invalid = true;
         }
       }
@@ -949,8 +942,7 @@ class _AddStructureFormPageState extends ConsumerState<AddStructureFormPage> {
     try {
       final List<Map<String, dynamic>> structureTypes = <Map<String, dynamic>>[
         for (final _TypeGroupDraft group in _groups)
-          if (group.type.trim().isNotEmpty)
-            group.toPayload(editing: _editing),
+          if (group.type.trim().isNotEmpty) group.toPayload(editing: _editing),
       ];
       final Map<String, dynamic> body = <String, dynamic>{
         'project': _projectId.trim(),
@@ -1047,7 +1039,8 @@ class _TypeGroupDraft {
       type: model.type,
       expanded: expanded,
       rows: <_RowDraft>[
-        for (final StructureRowDraft row in model.rows) _RowDraft.fromModel(row),
+        for (final StructureRowDraft row in model.rows)
+          _RowDraft.fromModel(row),
       ],
     );
   }

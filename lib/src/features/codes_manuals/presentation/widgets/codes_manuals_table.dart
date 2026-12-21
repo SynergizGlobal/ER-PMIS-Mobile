@@ -5,6 +5,7 @@ import 'package:er_pmis_mobile/src/app/theme/app_theme.dart';
 import 'package:er_pmis_mobile/src/core/widgets/paged_table_column.dart';
 import 'package:er_pmis_mobile/src/features/codes_manuals/domain/codes_manuals_list.dart';
 import 'package:er_pmis_mobile/src/features/codes_manuals/presentation/widgets/codes_manuals_badges.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 const double _kActionColumnMinWidth = 176;
 
@@ -20,7 +21,7 @@ class CodesManualsTableColumn {
   final double minWidth;
   final String Function(CodesManualsItem row, int serial) read;
   final Widget Function(BuildContext context, CodesManualsItem row, int serial)?
-      buildCell;
+  buildCell;
 }
 
 List<CodesManualsTableColumn> codesManualsTableColumns({
@@ -29,11 +30,7 @@ List<CodesManualsTableColumn> codesManualsTableColumns({
   required String? busyId,
 }) {
   return <CodesManualsTableColumn>[
-    const CodesManualsTableColumn(
-      label: 'S.No.',
-      minWidth: 52,
-      read: _serial,
-    ),
+    const CodesManualsTableColumn(label: 'S.No.', minWidth: 52, read: _serial),
     const CodesManualsTableColumn(
       label: 'Title / Description',
       minWidth: 220,
@@ -65,8 +62,7 @@ List<CodesManualsTableColumn> codesManualsTableColumns({
       minWidth: _kActionColumnMinWidth,
       read: (_, int serial) => '',
       buildCell: (BuildContext context, CodesManualsItem row, int serial) {
-        final bool busy =
-            busyId?.endsWith('-${row.id}') == true;
+        final bool busy = busyId?.endsWith('-${row.id}') == true;
         return _ActionsCell(
           busy: busy,
           onView: () => onView(row),
@@ -177,7 +173,7 @@ class _ColumnLayout {
 
 class _TableHeaderRow extends StatelessWidget {
   const _TableHeaderRow({required this.columns, required this.widths})
-      : assert(columns.length == widths.length);
+    : assert(columns.length == widths.length);
 
   final List<CodesManualsTableColumn> columns;
   final List<double> widths;
@@ -252,7 +248,10 @@ class _DataRow extends StatelessWidget {
             SizedBox(
               width: widths[i],
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 10,
+                ),
                 child: _cell(context, columns[i]),
               ),
             ),
@@ -266,10 +265,11 @@ class _DataRow extends StatelessWidget {
       return column.buildCell!(context, row, serial);
     }
     final String raw = column.read(row, serial).trim();
-    final TextStyle style = Theme.of(context).textTheme.bodySmall?.copyWith(
-              fontWeight: FontWeight.w600,
-              height: 1.3,
-            ) ??
+    final TextStyle style =
+        Theme.of(context).textTheme.bodySmall?.copyWith(
+          fontWeight: FontWeight.w600,
+          height: 1.3,
+        ) ??
         const TextStyle(fontSize: 12, height: 1.3);
     return Text(
       raw.isEmpty ? '—' : _softBreak(raw),
@@ -293,15 +293,10 @@ class _ActionsCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color accent = Theme.of(context).colorScheme.primary;
     if (busy) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
-        child: SizedBox(
-          width: 24,
-          height: 24,
-          child: CircularProgressIndicator(strokeWidth: 2, color: accent),
-        ),
+        child: AppSmallLoader(size: 24),
       );
     }
     return Wrap(

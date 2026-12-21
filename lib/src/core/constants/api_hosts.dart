@@ -8,9 +8,9 @@ class ApiHosts {
   static const String qaBaseUrl =
       'https://pmis-clfprojects-er.org/erpmis_qa/';
 
-  /// Hosted privacy policy (same document as [docs/swr-pmis-privacy-policy.html]).
+  /// Hosted privacy policy. In-app copy is [docs/er-pmis-privacy-policy.html].
   static const String privacyPolicyUrl =
-      'https://syntrackpro.com/images/swr-pmis-privacy-policy.html';
+      'https://pmis-clfprojects-er.org/erpmis/privacy-policy.html';
 
   /// Project map PDF on the prod host (same URL for QA builds).
   static const String systemMapPdfUrl =

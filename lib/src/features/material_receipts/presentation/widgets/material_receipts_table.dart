@@ -5,6 +5,7 @@ import 'package:er_pmis_mobile/src/app/theme/app_theme.dart';
 import 'package:er_pmis_mobile/src/core/widgets/paged_table_column.dart';
 import 'package:er_pmis_mobile/src/features/material_receipts/domain/material_receipt_list.dart';
 import 'package:er_pmis_mobile/src/features/material_receipts/domain/material_receipt_parse.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 const double _kActionColumnMinWidth = 112;
 const double _kActionCellPadding = 4;
@@ -21,7 +22,8 @@ class MaterialReceiptTableColumn {
   final String label;
   final double minWidth;
   final String Function(MaterialReceiptRow row) read;
-  final Widget Function(BuildContext context, MaterialReceiptRow row)? buildCell;
+  final Widget Function(BuildContext context, MaterialReceiptRow row)?
+  buildCell;
 }
 
 List<MaterialReceiptTableColumn> materialReceiptTableColumns({
@@ -64,9 +66,9 @@ List<MaterialReceiptTableColumn> materialReceiptTableColumns({
         if (label.isEmpty) {
           return Text(
             '—',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
           );
         }
         return _LinkCell(label: label, onTap: () => onOpen(row));
@@ -144,12 +146,13 @@ class MaterialReceiptsTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<MaterialReceiptTableColumn> columns = materialReceiptTableColumns(
-      onOpen: onOpen,
-      onDownload: onDownload,
-      onEdit: onEdit,
-      busyReceiptId: busyReceiptId,
-    );
+    final List<MaterialReceiptTableColumn> columns =
+        materialReceiptTableColumns(
+          onOpen: onOpen,
+          onDownload: onDownload,
+          onEdit: onEdit,
+          busyReceiptId: busyReceiptId,
+        );
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double viewport = constraints.maxWidth.isFinite
@@ -335,9 +338,9 @@ class _StatusBadge extends StatelessWidget {
     if (label == '-' || label.isEmpty) {
       return Text(
         '—',
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          fontWeight: FontWeight.w600,
-        ),
+        style: Theme.of(
+          context,
+        ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
       );
     }
     final AppPalette palette = AppPalette.of(context);
@@ -389,20 +392,13 @@ class _Actions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color accent = Theme.of(context).colorScheme.primary;
     return Align(
       alignment: Alignment.centerLeft,
       child: busy
           ? SizedBox(
               width: _kActionButtonSize.width,
               height: _kActionButtonSize.height,
-              child: Padding(
-                padding: const EdgeInsets.all(6),
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: accent,
-                ),
-              ),
+              child: AppSmallLoader(size: 20),
             )
           : Padding(
               padding: const EdgeInsets.symmetric(

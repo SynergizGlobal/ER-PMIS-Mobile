@@ -7,6 +7,7 @@ import 'package:er_pmis_mobile/src/core/network/user_friendly_error_message.dart
 import 'package:er_pmis_mobile/src/core/widgets/app_dialog.dart';
 import 'package:er_pmis_mobile/src/features/reports/domain/entities/bg_contractual_letters.dart';
 import 'package:er_pmis_mobile/src/features/reports/presentation/providers/bg_contractual_letters_provider.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 class BgContractualLettersPage extends ConsumerWidget {
   const BgContractualLettersPage({
@@ -126,11 +127,7 @@ class BgContractualLettersPage extends ConsumerWidget {
                           ? null
                           : () => _search(context, ref),
                       child: state.loading
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
+                          ? AppSmallLoader.onDark(size: 18)
                           : const Text('Search'),
                     ),
                   ),
@@ -320,13 +317,13 @@ class _DateField extends StatelessWidget {
             onTap: enabled ? onTap : null,
             borderRadius: BorderRadius.circular(AppTheme.cardRadius),
             child: Container(
-              constraints: const BoxConstraints(minHeight: AppTheme.fieldHeight),
+              constraints: const BoxConstraints(
+                minHeight: AppTheme.fieldHeight,
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-                border: Border(
-                  bottom: BorderSide(color: palette.borderSubtle),
-                ),
+                border: Border(bottom: BorderSide(color: palette.borderSubtle)),
               ),
               child: Row(
                 children: <Widget>[
@@ -336,9 +333,7 @@ class _DateField extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: hasValue
-                            ? colors.onSurface
-                            : palette.mutedText,
+                        color: hasValue ? colors.onSurface : palette.mutedText,
                       ),
                     ),
                   ),

@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:er_pmis_mobile/src/app/config/app_config_controller.dart';
 import 'package:er_pmis_mobile/src/app/theme/app_theme.dart';
 import 'package:er_pmis_mobile/src/core/config/environment.dart';
-import 'package:er_pmis_mobile/src/core/widgets/swr_logo.dart';
+import 'package:er_pmis_mobile/src/core/widgets/er_logo.dart';
 import 'package:er_pmis_mobile/src/features/auth/domain/entities/auth_session.dart';
 import 'package:er_pmis_mobile/src/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:er_pmis_mobile/src/features/profile/presentation/pages/profile_page.dart';
@@ -74,7 +74,7 @@ class AppShell extends ConsumerWidget {
           titleSpacing: onRfi ? 0 : 16,
           title: Row(
             children: <Widget>[
-              const SwrLogo(size: 36, variant: SwrLogoVariant.mark),
+              const ErLogo(size: 36, variant: ErLogoVariant.mark),
               const SizedBox(width: 10),
               Expanded(child: Text(title, overflow: TextOverflow.ellipsis)),
               if (Environment.isQa && navigationShell.currentIndex != 0) ...<Widget>[

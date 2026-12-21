@@ -1,34 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:er_pmis_mobile/src/core/constants/app_assets.dart';
 
-enum SwrLogoVariant {
-  /// Eastern Railway seal.
+enum ErLogoVariant {
+  /// ER PMIS train app mark.
   full,
 
-  /// Graphic only (no text).
+  /// Compact app-bar mark.
   mark,
+
+  /// Official Eastern Railway seal.
+  railway,
 }
 
-class SwrLogo extends StatelessWidget {
-  const SwrLogo({
+class ErLogo extends StatelessWidget {
+  const ErLogo({
     super.key,
     this.size = 72,
     this.circular = false,
-    this.variant = SwrLogoVariant.full,
+    this.variant = ErLogoVariant.full,
   });
 
   final double size;
 
-  /// Legacy circular crop for the old round emblem. The display mark is square.
+  /// Circular crop for the round railway seal on the login card.
   final bool circular;
 
-  final SwrLogoVariant variant;
+  final ErLogoVariant variant;
 
   @override
   Widget build(BuildContext context) {
-    final String asset = variant == SwrLogoVariant.mark
-        ? AppAssets.markLogo
-        : AppAssets.logo;
+    final String asset = switch (variant) {
+      ErLogoVariant.mark => AppAssets.markLogo,
+      ErLogoVariant.railway => AppAssets.railwayLogo,
+      ErLogoVariant.full => AppAssets.logo,
+    };
     final Widget image = Image.asset(
       asset,
       width: size,

@@ -12,6 +12,7 @@ import 'package:er_pmis_mobile/src/features/rfi/data/datasources/quality_rfi_rem
 import 'package:er_pmis_mobile/src/features/rfi/domain/quality_rfi_form.dart';
 import 'package:er_pmis_mobile/src/features/rfi/domain/work_rfi_form.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_content_loader.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_fullscreen_loader.dart';
 
 class QualityRfiFormPage extends ConsumerStatefulWidget {
   const QualityRfiFormPage({
@@ -683,12 +684,7 @@ class _QualityRfiFormPageState extends ConsumerState<QualityRfiFormPage> {
       return _bootstrapErrorPanel();
     }
     if (!_ready) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: CircularProgressIndicator(),
-        ),
-      );
+      return const AppFullscreenLoader();
     }
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),

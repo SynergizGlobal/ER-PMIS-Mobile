@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:er_pmis_mobile/src/features/rfi/data/datasources/rfi_log_remote_data_source.dart';
 import 'package:er_pmis_mobile/src/features/rfi/domain/rfi_stored_file.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 /// Bytes of a file stored on the server (e.g.
 /// `/home/.../Rfi-Storage/uploads/siteImages/x.jpg`), fetched once per path
@@ -69,13 +70,7 @@ class RfiServerImageThumbnail extends ConsumerWidget {
         ? image.requireValue
         : null;
     final Widget content = image.isLoading
-        ? const Center(
-            child: SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          )
+        ? const Center(child: AppSmallLoader(size: 20))
         : bytes != null
         ? Image.memory(
             bytes,
@@ -246,12 +241,7 @@ Widget _fadeIn(
   return Stack(
     alignment: Alignment.center,
     children: <Widget>[
-      if (frame == null)
-        const SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
+      if (frame == null) AppSmallLoader(size: 20),
       AnimatedOpacity(
         opacity: frame == null ? 0 : 1,
         duration: const Duration(milliseconds: 200),

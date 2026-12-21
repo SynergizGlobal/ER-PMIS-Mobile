@@ -25,6 +25,7 @@ import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_filter_
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_filter_field.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_table.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_validation_preview_page.dart';
+import 'package:er_pmis_mobile/src/core/widgets/app_small_loader.dart';
 
 class RfiValidationView extends ConsumerStatefulWidget {
   const RfiValidationView({super.key, this.showTitle = true});
@@ -483,10 +484,7 @@ class _RfiValidationViewState extends ConsumerState<RfiValidationView> {
             return const SizedBox(
               width: 36,
               height: 36,
-              child: Padding(
-                padding: EdgeInsets.all(8),
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+              child: AppSmallLoader(size: 20),
             );
           }
           return _iconButton(
@@ -853,16 +851,7 @@ class _ActionButton extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),
       onPressed: onPressed,
-      child: busy
-          ? const SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Colors.white,
-              ),
-            )
-          : Text(label),
+      child: busy ? AppSmallLoader.onDark(size: 14) : Text(label),
     );
   }
 }
