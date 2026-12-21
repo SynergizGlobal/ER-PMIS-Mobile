@@ -109,7 +109,6 @@ void main() {
 
   test('reopen path and plain-text message', () {
     expect(ApiConstants.rfiReopenPath(8063), '/rfi/reopen/8063');
-    expect(ApiConstants.rfiHomeAccessPath, '/rfi/home-access');
     expect(
       rfiReopenMessage('RFI reopened successfully'),
       'RFI reopened successfully',

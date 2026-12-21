@@ -1632,12 +1632,16 @@ class _RfiInspectionFlowPageState extends ConsumerState<RfiInspectionFlowPage> {
         children: <Widget>[
           CircleAvatar(
             radius: 12,
-            backgroundColor: const Color(0xFFE8EEF5),
+            backgroundColor: Theme.of(context).brightness == Brightness.dark
+                ? Theme.of(context).colorScheme.surfaceContainerHighest
+                : const Color(0xFFE8EEF5),
             child: Text(
               '${index + 1}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AppTheme.brandPrimary,
+                color: AppTheme.brandAccentOnSurface(
+                  Theme.of(context).brightness,
+                ),
               ),
             ),
           ),

@@ -9,7 +9,7 @@ class RfiDashboardSnapshot {
   final RfiHomeAccess access;
   final RfiDashboardCounts counts;
 
-  /// Cards whose `cardAccess[key]` is true, in display order.
+  /// Cards allowed for this ER web role, in display order.
   List<RfiDashboardCardTarget> get visibleCards {
     return RfiDashboardCardTarget.all
         .where((RfiDashboardCardTarget card) => access.allows(card.accessKey))

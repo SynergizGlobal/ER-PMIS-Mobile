@@ -20,6 +20,8 @@ class HomePage extends ConsumerWidget {
     final AsyncValue<HomeDashboardData> dashboard = ref.watch(
       homeDashboardProvider,
     );
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final AppPalette palette = AppPalette.of(context);
 
     return Stack(
       fit: StackFit.expand,
@@ -30,12 +32,14 @@ class HomePage extends ConsumerWidget {
           alignment: Alignment.center,
           errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF0F2A5C)),
         ),
-        const DecoratedBox(
+        DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: <Color>[Color(0x66FFFFFF), Color(0x33FFFFFF)],
+              colors: dark
+                  ? const <Color>[Color(0xCC071422), Color(0x99071422)]
+                  : const <Color>[Color(0x66FFFFFF), Color(0x33FFFFFF)],
             ),
           ),
         ),
@@ -70,7 +74,9 @@ class HomePage extends ConsumerWidget {
                           padding: const EdgeInsets.all(20),
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.92),
+                              color: dark
+                                  ? palette.cardSurface.withValues(alpha: 0.94)
+                                  : Colors.white.withValues(alpha: 0.92),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Padding(
@@ -78,7 +84,15 @@ class HomePage extends ConsumerWidget {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: <Widget>[
-                                  Text(message, textAlign: TextAlign.center),
+                                  Text(
+                                    message,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurface,
+                                    ),
+                                  ),
                                   const SizedBox(height: 12),
                                   FilledButton(
                                     onPressed: () =>
@@ -183,7 +197,17 @@ class _DashboardBodyState extends State<_DashboardBody> {
   Widget build(BuildContext context) {
     final HomeDashboardData data = widget.data;
     final DashboardKpis kpis = data.kpisFor(projectId: _projectId);
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final bool dark = scheme.brightness == Brightness.dark;
     final AppPalette palette = AppPalette.of(context);
+    final Color titleColor = dark ? scheme.onSurface : const Color(0xFF0F2A5C);
+    final Color cardFill = dark
+        ? palette.cardSurface.withValues(alpha: 0.94)
+        : Colors.white.withValues(alpha: 0.88);
+    final Color cardBorder = dark
+        ? palette.borderSubtle
+        : Colors.white.withValues(alpha: 0.9);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
@@ -192,9 +216,9 @@ class _DashboardBodyState extends State<_DashboardBody> {
         children: <Widget>[
           DecoratedBox(
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.88),
+              color: cardFill,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.9)),
+              border: Border.all(color: cardBorder),
               boxShadow: const <BoxShadow>[
                 BoxShadow(
                   color: Color(0x1F0F2A5C),
@@ -220,25 +244,34 @@ class _DashboardBodyState extends State<_DashboardBody> {
                   const SizedBox(height: 4),
                   Text(
                     'Project Management Dashboard',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF0F2A5C),
+                      color: titleColor,
                     ),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: _dropdownValue(data),
                     isExpanded: true,
+                    dropdownColor: palette.cardSurface,
+                    iconEnabledColor: scheme.onSurface,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: scheme.onSurface,
+                    ),
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: palette.fieldFill,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 8,
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Color(0xFFCFD8E3)),
+                        borderSide: BorderSide(color: scheme.outlineVariant),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(color: scheme.outlineVariant),
                       ),
                     ),
                     items: <DropdownMenuItem<String>>[
@@ -269,22 +302,34 @@ class _DashboardBodyState extends State<_DashboardBody> {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDCF5E3),
+                        color: AppTheme.softMetricFill(
+                          scheme.brightness,
+                          lightFill: const Color(0xFFDCF5E3),
+                          accent: const Color(0xFF16A34A),
+                        ),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           Icon(
                             Icons.circle,
                             size: 10,
-                            color: Color(0xFF16A34A),
+                            color: AppTheme.softMetricForeground(
+                              scheme.brightness,
+                              lightForeground: const Color(0xFF16A34A),
+                              darkForeground: const Color(0xFF34D399),
+                            ),
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Text(
                             'Live',
                             style: TextStyle(
-                              color: Color(0xFF166534),
+                              color: AppTheme.softMetricForeground(
+                                scheme.brightness,
+                                lightForeground: const Color(0xFF166534),
+                                darkForeground: const Color(0xFF34D399),
+                              ),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -300,6 +345,18 @@ class _DashboardBodyState extends State<_DashboardBody> {
                           onPressed: _exporting ? null : _exportCsv,
                           icon: const Icon(Icons.download_outlined, size: 18),
                           label: const Text('Export'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: dark
+                                ? scheme.onSurface
+                                : AppTheme.brandPrimary,
+                            side: BorderSide(
+                              color: dark
+                                  ? scheme.outline
+                                  : AppTheme.brandPrimary.withValues(
+                                      alpha: 0.45,
+                                    ),
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -312,7 +369,10 @@ class _DashboardBodyState extends State<_DashboardBody> {
                           ),
                           label: const Text('Generate Report'),
                           style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF0F2A5C),
+                            backgroundColor: dark
+                                ? AppTheme.brandSecondary
+                                : const Color(0xFF0F2A5C),
+                            foregroundColor: Colors.white,
                           ),
                         ),
                       ),
@@ -329,7 +389,7 @@ class _DashboardBodyState extends State<_DashboardBody> {
               final List<Widget> cards = <Widget>[
                 _StatCard(
                   icon: Icons.work_outline_rounded,
-                  iconFill: const Color(0xFFFBE0E3),
+                  lightIconFill: const Color(0xFFFBE0E3),
                   iconColor: const Color(0xFFC1121F),
                   accent: const Color(0xFFC1121F),
                   label: 'TOTAL\nPROJECTS',
@@ -339,7 +399,7 @@ class _DashboardBodyState extends State<_DashboardBody> {
                 ),
                 _StatCard(
                   icon: Icons.straighten_rounded,
-                  iconFill: const Color(0xFFFBE0E3),
+                  lightIconFill: const Color(0xFFFBE0E3),
                   iconColor: const Color(0xFFC1121F),
                   accent: const Color(0xFFC1121F),
                   label: 'TOTAL\nLENGTH',
@@ -348,7 +408,7 @@ class _DashboardBodyState extends State<_DashboardBody> {
                 ),
                 _StatCard(
                   icon: Icons.workspace_premium_outlined,
-                  iconFill: const Color(0xFFDCF3E2),
+                  lightIconFill: const Color(0xFFDCF3E2),
                   iconColor: const Color(0xFF198754),
                   accent: const Color(0xFF198754),
                   label: 'COMMISSIONED',
@@ -357,7 +417,7 @@ class _DashboardBodyState extends State<_DashboardBody> {
                 ),
                 _StatCard(
                   icon: Icons.groups_outlined,
-                  iconFill: const Color(0xFFDBEAFB),
+                  lightIconFill: const Color(0xFFDBEAFB),
                   iconColor: const Color(0xFF1A5FC4),
                   accent: const Color(0xFF1A5FC4),
                   label: 'IN PROGRESS',
@@ -418,7 +478,7 @@ class _DashboardBodyState extends State<_DashboardBody> {
 class _StatCard extends StatelessWidget {
   const _StatCard({
     required this.icon,
-    required this.iconFill,
+    required this.lightIconFill,
     required this.iconColor,
     required this.accent,
     required this.label,
@@ -428,7 +488,7 @@ class _StatCard extends StatelessWidget {
   });
 
   final IconData icon;
-  final Color iconFill;
+  final Color lightIconFill;
   final Color iconColor;
   final Color accent;
   final String label;
@@ -438,12 +498,25 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final bool dark = scheme.brightness == Brightness.dark;
+    final AppPalette palette = AppPalette.of(context);
+    final Color valueColor = dark ? scheme.onSurface : const Color(0xFF0F2A5C);
+    final Color labelColor = dark ? palette.mutedText : const Color(0xFF1F2A44);
+
     return Container(
       constraints: const BoxConstraints(minHeight: 108),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.94),
+        color: dark
+            ? palette.cardSurface.withValues(alpha: 0.94)
+            : Colors.white.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.95)),
+        border: Border.all(
+          color: dark
+              ? palette.borderSubtle
+              : Colors.white.withValues(alpha: 0.95),
+        ),
         boxShadow: const <BoxShadow>[
           BoxShadow(
             color: Color(0x1F0F2A5C),
@@ -460,7 +533,11 @@ class _StatCard extends StatelessWidget {
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: iconFill,
+              color: AppTheme.softMetricFill(
+                scheme.brightness,
+                lightFill: lightIconFill,
+                accent: accent,
+              ),
               borderRadius: BorderRadius.circular(6),
             ),
             child: Icon(icon, color: iconColor),
@@ -475,12 +552,12 @@ class _StatCard extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.8,
                       height: 1.25,
-                      color: Color(0xFF1F2A44),
+                      color: labelColor,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -490,18 +567,15 @@ class _StatCard extends StatelessWidget {
                         children: <InlineSpan>[
                           TextSpan(
                             text: value,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF0F2A5C),
+                              color: valueColor,
                             ),
                           ),
                           TextSpan(
                             text: ' $unit',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: Color(0xFF0F2A5C),
-                            ),
+                            style: TextStyle(fontSize: 14, color: valueColor),
                           ),
                         ],
                       ),
@@ -509,18 +583,15 @@ class _StatCard extends StatelessWidget {
                   else ...<Widget>[
                     Text(
                       value,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F2A5C),
+                        color: valueColor,
                       ),
                     ),
                     Text(
                       unit,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF0F2A5C),
-                      ),
+                      style: TextStyle(fontSize: 13, color: valueColor),
                     ),
                   ],
                 ],

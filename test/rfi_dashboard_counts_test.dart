@@ -66,22 +66,12 @@ void main() {
     expect(counts.scheduled, 0);
   });
 
-  test('home-access cardAccess filters visible dashboard cards', () {
-    final RfiHomeAccess access = RfiHomeAccess.fromJson(<String, dynamic>{
-      'engineer': true,
-      'hasValidationPageAccess': true,
-      'cardAccess': <String, dynamic>{
-        'RFI_CREATED': true,
-        'RFI_REOPENED': true,
-        'RFI_SCHEDULED': false,
-        'RFI_RESCHEDULED': false,
-        'RFI_SUBMITTED': true,
-        'VALIDATION_PENDING': true,
-        'RFI_APPROVED': true,
-        'RFI_REJECTED': true,
-        'RFI_CLOSED': true,
-      },
-    });
+  test('ER web Home shows the live dashboard cards', () {
+    final RfiHomeAccess access = RfiHomeAccess.forErWeb(
+      userRoleNameFk: 'Super User',
+      departmentFk: 'CON',
+      hasValidationPageAccess: false,
+    );
     final RfiDashboardSnapshot snapshot = RfiDashboardSnapshot(
       access: access,
       counts: RfiDashboardCounts.zero,
@@ -90,15 +80,44 @@ void main() {
       snapshot.visibleCards.map((RfiDashboardCardTarget c) => c.accessKey),
       <String>[
         'RFI_CREATED',
-        'RFI_REOPENED',
+        'RFI_SCHEDULED',
+        'RFI_RESCHEDULED',
         'RFI_SUBMITTED',
-        'VALIDATION_PENDING',
         'RFI_APPROVED',
         'RFI_REJECTED',
         'RFI_CLOSED',
       ],
     );
-    expect(access.hasValidationPageAccess, isTrue);
+  });
+
+  test('ER web hides Scheduled cards for engg and Data Admin', () {
+    for (final RfiHomeAccess access in <RfiHomeAccess>[
+      RfiHomeAccess.forErWeb(
+        userRoleNameFk: 'Engineer',
+        departmentFk: 'engg',
+        hasValidationPageAccess: true,
+      ),
+      RfiHomeAccess.forErWeb(
+        userRoleNameFk: 'Data Admin',
+        departmentFk: 'CON',
+        hasValidationPageAccess: false,
+      ),
+    ]) {
+      final RfiDashboardSnapshot snapshot = RfiDashboardSnapshot(
+        access: access,
+        counts: RfiDashboardCounts.zero,
+      );
+      expect(
+        snapshot.visibleCards.map((RfiDashboardCardTarget c) => c.accessKey),
+        <String>[
+          'RFI_CREATED',
+          'RFI_SUBMITTED',
+          'RFI_APPROVED',
+          'RFI_REJECTED',
+          'RFI_CLOSED',
+        ],
+      );
+    }
   });
 
   test(

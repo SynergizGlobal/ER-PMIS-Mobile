@@ -1,71 +1,42 @@
-/// Response from `GET /rfi/home-access`.
+/// RFI Home card visibility. Live ER web does not call `/rfi/home-access`;
+/// it shows cards from the signed-in role and department.
 class RfiHomeAccess {
   const RfiHomeAccess({
-    required this.engineer,
     required this.hasValidationPageAccess,
     required this.cardAccess,
   });
 
-  final String engineer;
   final bool hasValidationPageAccess;
   final Map<String, bool> cardAccess;
 
   bool allows(String accessKey) => cardAccess[accessKey] == true;
 
-  factory RfiHomeAccess.fromJson(Map<String, dynamic> json) {
-    final Map<String, dynamic> root = _unwrap(json);
+  /// Matches the live ER web Home cards.
+  ///
+  /// Always shown: Created, Submitted, Approved, Rejected, Closed.
+  /// Scheduled and Rescheduled are hidden for `engg` and Data Admin.
+  /// Reopened and Validation Pending are not on the ER web dashboard.
+  factory RfiHomeAccess.forErWeb({
+    required String userRoleNameFk,
+    required String departmentFk,
+    required bool hasValidationPageAccess,
+  }) {
+    final bool engineer = departmentFk.trim().toLowerCase() == 'engg';
+    final bool dataAdmin = userRoleNameFk.trim().toLowerCase() == 'data admin';
+    final bool hideScheduled = engineer || dataAdmin;
     return RfiHomeAccess(
-      engineer: _text(root['engineer']),
-      hasValidationPageAccess: _bool(root['hasValidationPageAccess']),
-      cardAccess: _cardAccess(root['cardAccess']),
+      hasValidationPageAccess: hasValidationPageAccess,
+      cardAccess: <String, bool>{
+        'RFI_CREATED': true,
+        'RFI_REOPENED': false,
+        'RFI_SCHEDULED': !hideScheduled,
+        'RFI_RESCHEDULED': !hideScheduled,
+        'RFI_SUBMITTED': true,
+        'VALIDATION_PENDING': false,
+        'RFI_APPROVED': true,
+        'RFI_REJECTED': true,
+        'RFI_CLOSED': true,
+      },
     );
   }
-}
-
-Map<String, dynamic> _unwrap(Map<String, dynamic> json) {
-  final Object? nested = json['data'] ?? json['result'];
-  if (nested is Map) {
-    return Map<String, dynamic>.from(nested);
-  }
-  return json;
-}
-
-Map<String, bool> _cardAccess(Object? value) {
-  if (value is! Map) {
-    return const <String, bool>{};
-  }
-  final Map<String, bool> out = <String, bool>{};
-  value.forEach((Object? key, Object? raw) {
-    final String name = key.toString().trim();
-    if (name.isEmpty) {
-      return;
-    }
-    out[name] = _bool(raw);
-  });
-  return out;
-}
-
-bool _bool(Object? value) {
-  if (value is bool) {
-    return value;
-  }
-  if (value is num) {
-    return value != 0;
-  }
-  if (value is String) {
-    final String text = value.trim().toLowerCase();
-    return text == 'true' || text == '1' || text == 'yes';
-  }
-  return false;
-}
-
-String _text(Object? value) {
-  if (value == null) {
-    return '';
-  }
-  final String text = value.toString().trim();
-  if (text.isEmpty || text.toLowerCase() == 'null') {
-    return '';
-  }
-  return text;
 }

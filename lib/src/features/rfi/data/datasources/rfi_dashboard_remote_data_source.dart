@@ -16,15 +16,11 @@ class RfiDashboardRemoteDataSource {
 
   final Dio _dio;
 
-  /// Home-access must succeed; count failures degrade to zeros (Word doc).
-  Future<RfiDashboardSnapshot> fetchDashboard() async {
-    final Response<dynamic> accessResponse = await _dio.get<dynamic>(
-      ApiConstants.rfiHomeAccessPath,
-    );
-    final RfiHomeAccess access = RfiHomeAccess.fromJson(
-      _asMap(accessResponse.data),
-    );
-
+  /// Count failures degrade to zeros. Card visibility comes from [access],
+  /// matching the live ER web Home (no `/rfi/home-access` on this host).
+  Future<RfiDashboardSnapshot> fetchDashboard({
+    required RfiHomeAccess access,
+  }) async {
     Object? inspectionCount;
     Object? statusCounts;
     try {
@@ -52,11 +48,4 @@ class RfiDashboardRemoteDataSource {
       ),
     );
   }
-}
-
-Map<String, dynamic> _asMap(Object? data) {
-  if (data is Map) {
-    return Map<String, dynamic>.from(data);
-  }
-  return <String, dynamic>{};
 }

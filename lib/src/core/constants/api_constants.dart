@@ -650,8 +650,6 @@ class ApiConstants {
   static const String rfiInspectionCountPath = '/rfi/inspection-count';
   static const String rfiStatusCountsPath = '/rfi/status-counts';
 
-  /// GET → `engineer`, `hasValidationPageAccess`, `cardAccess` for RFI Home.
-  static const String rfiHomeAccessPath = '/rfi/home-access';
   static const String rfiProjectNamesPath = '/rfi/projectNames';
   static const String rfiContractNamesPath = '/rfi/contractNames';
 
