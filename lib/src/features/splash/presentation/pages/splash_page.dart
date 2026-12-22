@@ -17,9 +17,8 @@ import 'package:er_pmis_mobile/src/features/dashboard/presentation/home/home_pag
 /// Plays [AppAssets.splashOnDarkLottie] for at least one full cycle while auth
 /// bootstrap runs, then routes to login or home.
 ///
-/// Important: do **not** show [ErLogo] while the composition is still loading.
-/// That train mark is the same as the launcher icon, so showing it while the
-/// Lottie is still loading looks like the animation never ran.
+/// Shows [ErLogo] immediately so the navy splash is never blank while the
+/// Lottie composition is still loading.
 class SplashPage extends ConsumerStatefulWidget {
   const SplashPage({super.key});
 
@@ -172,9 +171,7 @@ class _SplashPageState extends ConsumerState<SplashPage>
 
     final LottieComposition? composition = _composition;
     if (composition == null) {
-      // Hold solid navy while the asset parses — never flash the static PNG
-      // that looks identical to the native launch mark.
-      return const SizedBox(width: 280, height: 280);
+      return const ErLogo(size: 168, variant: ErLogoVariant.full);
     }
 
     return Lottie(
