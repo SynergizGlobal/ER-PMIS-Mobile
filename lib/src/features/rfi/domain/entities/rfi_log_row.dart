@@ -17,6 +17,8 @@ class RfiLogRow {
     required this.txnId,
     required this.validationStatus,
     this.isRfiReOpened = false,
+    this.enggApproval = '',
+    this.isRfiRequired = '',
   });
 
   final int? id;
@@ -36,6 +38,8 @@ class RfiLogRow {
   final String txnId;
   final String validationStatus;
   final bool isRfiReOpened;
+  final String enggApproval;
+  final String isRfiRequired;
 
   String get statusLabel => rfiLogStatusLabel(
     status,
@@ -68,6 +72,14 @@ class RfiLogRow {
       ]),
       validationStatus: _text(json['validationStatus']),
       isRfiReOpened: _bool(json['isRfiReOpened'] ?? json['isRfiReopened']),
+      enggApproval: _firstText(json, const <String>[
+        'enggApproval',
+        'approvalStatus',
+      ]),
+      isRfiRequired: _firstText(json, const <String>[
+        'isRfiRequired',
+        'rfiRequired',
+      ]),
     );
   }
 }
@@ -125,6 +137,35 @@ bool _bool(Object? value) {
     return text == 'true' || text == '1' || text == 'yes';
   }
   return false;
+}
+
+enum RfiLogRowAction {
+  reopen('Reopen RFI'),
+  upload('Upload Attachments');
+
+  const RfiLogRowAction(this.menuLabel);
+
+  final String menuLabel;
+}
+
+/// Web RFI Log Action menu: Reopen and/or Upload Attachments.
+List<RfiLogRowAction> rfiLogRowActions(
+  RfiLogRow row, {
+  required bool canReopenAccess,
+}) {
+  final bool inspectionDone =
+      row.status.trim().toUpperCase() == 'INSPECTION_DONE';
+  final bool accepted = row.enggApproval.trim().toLowerCase() == 'accepted';
+  if (!inspectionDone || !accepted) {
+    return const <RfiLogRowAction>[];
+  }
+  final bool workWithoutRfi =
+      row.rfiCategory.trim().toUpperCase() == 'WORK' &&
+      row.isRfiRequired.trim().toLowerCase() == 'no';
+  return <RfiLogRowAction>[
+    if (canReopenAccess && !workWithoutRfi) RfiLogRowAction.reopen,
+    RfiLogRowAction.upload,
+  ];
 }
 
 String rfiLogCell(String value) {

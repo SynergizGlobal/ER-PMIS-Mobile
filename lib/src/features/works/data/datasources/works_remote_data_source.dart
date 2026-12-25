@@ -9,6 +9,8 @@ import 'package:er_pmis_mobile/src/core/network/dio_client.dart';
 import 'package:er_pmis_mobile/src/features/works/domain/entities/exception_report.dart';
 import 'package:er_pmis_mobile/src/features/works/domain/entities/exception_report_detail.dart';
 import 'package:er_pmis_mobile/src/features/works/domain/entities/execution_progress_segment.dart';
+import 'package:er_pmis_mobile/src/features/works/domain/entities/progress_table_row.dart';
+import 'package:er_pmis_mobile/src/features/works/domain/entities/trackwork_chart.dart';
 import 'package:er_pmis_mobile/src/features/works/domain/entities/works_tree.dart';
 
 final worksRemoteDataSourceProvider = Provider<WorksRemoteDataSource>((ref) {
@@ -40,6 +42,48 @@ class WorksRemoteDataSource {
         .map(ExecutionProgressSegment.tryParse)
         .whereType<ExecutionProgressSegment>()
         .toList(growable: false);
+  }
+
+  Future<TrackworkChart> fetchTrackwork(String projectId) async {
+    final Response<dynamic> response = await _dio.get<dynamic>(
+      ApiConstants.trackworkPath,
+      queryParameters: <String, String>{'project': projectId},
+    );
+    final dynamic data = response.data;
+    if (data is Map) {
+      return TrackworkChart.fromMap(Map<String, dynamic>.from(data));
+    }
+    return const TrackworkChart(
+      project: '',
+      fromM: 0,
+      toM: 0,
+      activities: <String>[],
+      segments: <String, List<TrackworkSegment>>{},
+    );
+  }
+
+  Future<StationStripChart> fetchStationDetail(String projectId) async {
+    final Response<dynamic> response = await _dio.get<dynamic>(
+      ApiConstants.stationDetailPath,
+      queryParameters: <String, String>{'project': projectId},
+    );
+    final dynamic data = response.data;
+    if (data is Map) {
+      return StationStripChart.fromMap(Map<String, dynamic>.from(data));
+    }
+    return const StationStripChart(project: '', stations: <String>[]);
+  }
+
+  Future<List<ProgressTableRow>> fetchProgressTable(
+    ProgressTableQuery query,
+  ) async {
+    final Response<dynamic> response = await _dio.get<dynamic>(
+      ApiConstants.progressTablePath,
+      queryParameters: query.toQueryParameters(),
+    );
+    return _asList(
+      response.data,
+    ).map(ProgressTableRow.fromMap).toList(growable: false);
   }
 
   Future<List<Map<String, dynamic>>> fetchSitePhotos({

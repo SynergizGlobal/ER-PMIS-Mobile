@@ -83,6 +83,7 @@ class RfiInspectionRemoteDataSource {
         responses[7],
         idKeys: const <String>['qualityOrSafetyId', 'qualitySafetyId', 'id'],
         labelKeys: const <String>[
+          'description',
           'qualityOrSafety',
           'qualitySafety',
           'name',
@@ -106,6 +107,8 @@ class RfiInspectionRemoteDataSource {
           _post(ApiConstants.rfiFilterItemPath, body),
           _post(ApiConstants.rfiFilterMaterialPath, body),
           _post(ApiConstants.rfiFilterQualitySafetyPath, body),
+          _post(ApiConstants.rfiLogFilterComponentPath, body),
+          _post(ApiConstants.rfiLogFilterElementPath, body),
         ]);
     return RfiInspectionCatalog(
       categories: _textOptions(responses[0], const <String>[
@@ -158,12 +161,30 @@ class RfiInspectionRemoteDataSource {
         responses[7],
         idKeys: const <String>['qualityOrSafetyId', 'qualitySafetyId', 'id'],
         labelKeys: const <String>[
+          'description',
           'qualityOrSafety',
           'qualitySafety',
           'name',
           'label',
         ],
         numeric: true,
+      ),
+      components: _namedOptions(
+        responses[8],
+        idKeys: const <String>['componentId', 'id'],
+        labelKeys: const <String>[
+          'componentName',
+          'component',
+          'name',
+          'label',
+        ],
+        numeric: false,
+      ),
+      elements: _namedOptions(
+        responses[9],
+        idKeys: const <String>['elementId', 'id'],
+        labelKeys: const <String>['elementName', 'element', 'name', 'label'],
+        numeric: false,
       ),
     );
   }

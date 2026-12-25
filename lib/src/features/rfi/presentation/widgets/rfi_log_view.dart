@@ -11,10 +11,13 @@ import 'package:er_pmis_mobile/src/core/widgets/app_filter_section.dart';
 import 'package:er_pmis_mobile/src/core/widgets/paged_table_column.dart';
 import 'package:er_pmis_mobile/src/core/widgets/table_pagination_footer.dart';
 import 'package:er_pmis_mobile/src/features/rfi/data/datasources/rfi_log_remote_data_source.dart';
+import 'package:er_pmis_mobile/src/features/rfi/data/datasources/rfi_remote_data_source.dart';
 import 'package:er_pmis_mobile/src/features/rfi/data/rfi_log_print.dart';
 import 'package:er_pmis_mobile/src/features/rfi/domain/entities/rfi_log_row.dart';
 import 'package:er_pmis_mobile/src/features/rfi/domain/rfi_dashboard_card.dart';
+import 'package:er_pmis_mobile/src/features/rfi/presentation/providers/rfi_dashboard_provider.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/providers/rfi_log_provider.dart';
+import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_upload_attachment_dialog.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_content_loader.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_log_filter_bar.dart';
 import 'package:er_pmis_mobile/src/features/rfi/presentation/widgets/rfi_log_preview_dialog.dart';
@@ -64,6 +67,90 @@ class _RfiLogViewState extends ConsumerState<RfiLogView> {
       useSafeArea: false,
       builder: (BuildContext context) => RfiLogPreviewDialog(id: id),
     );
+  }
+
+  Future<void> _onAction(RfiLogRow row, RfiLogRowAction action) async {
+    switch (action) {
+      case RfiLogRowAction.reopen:
+        await _reopen(row);
+      case RfiLogRowAction.upload:
+        await _upload(row);
+    }
+  }
+
+  Future<void> _upload(RfiLogRow row) async {
+    final int? id = row.id;
+    if (id == null) {
+      await AppDialog.show(
+        context,
+        variant: AppDialogVariant.error,
+        title: 'Upload Attachment',
+        message: 'This RFI cannot be updated.',
+      );
+      return;
+    }
+    final bool uploaded = await showRfiUploadAttachmentDialog(
+      context,
+      rfiId: id,
+    );
+    if (!uploaded || !mounted) {
+      return;
+    }
+    await _refresh();
+  }
+
+  Future<void> _reopen(RfiLogRow row) async {
+    final int? id = row.id;
+    if (id == null) {
+      await AppDialog.show(
+        context,
+        variant: AppDialogVariant.error,
+        title: 'Reopen RFI',
+        message: 'This RFI cannot be reopened.',
+      );
+      return;
+    }
+    final String code = row.rfiId.trim();
+    final bool confirmed = await AppDialog.confirm(
+      context,
+      title: 'Reopen RFI',
+      message: code.isEmpty ? 'Reopen this RFI?' : 'Reopen RFI $code?',
+      primaryLabel: 'Confirm',
+    );
+    if (!confirmed || !mounted) {
+      return;
+    }
+    try {
+      final String message = await ref
+          .read(rfiRemoteDataSourceProvider)
+          .reopenRfi(id: id);
+      if (!mounted) {
+        return;
+      }
+      ref.invalidate(rfiDashboardProvider);
+      await _refresh();
+      if (!mounted) {
+        return;
+      }
+      await AppDialog.show(
+        context,
+        variant: AppDialogVariant.success,
+        title: 'Reopened',
+        message: message,
+      );
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      await AppDialog.show(
+        context,
+        variant: AppDialogVariant.error,
+        title: 'Reopen RFI',
+        message: error is DioException
+            ? userFriendlyErrorMessage(error)
+            : error.toString(),
+      );
+    }
   }
 
   Future<void> _download(RfiLogRow row) async {
@@ -171,6 +258,8 @@ class _RfiLogViewState extends ConsumerState<RfiLogView> {
                     log.filter.contractId,
                     log.filter.structureType,
                     log.filter.structureId?.toString(),
+                    log.filter.componentId,
+                    log.filter.elementId,
                     log.filter.itemId?.toString(),
                     log.filter.materialId?.toString(),
                     log.filter.qualityOrSafetyId?.toString(),
@@ -189,6 +278,8 @@ class _RfiLogViewState extends ConsumerState<RfiLogView> {
                         onContract: controller.selectContract,
                         onStructureType: controller.selectStructureType,
                         onStructure: controller.selectStructure,
+                        onComponent: controller.selectComponent,
+                        onElement: controller.selectElement,
                         onItem: controller.selectItem,
                         onMaterial: controller.selectMaterial,
                         onQuality: controller.selectQuality,
@@ -284,6 +375,8 @@ class _RfiLogViewState extends ConsumerState<RfiLogView> {
       rows: visible,
       onPreview: _preview,
       onDownload: _download,
+      onAction: _onAction,
+      canReopenAccess: log.canReopenAccess,
       downloadingRow: _downloadingRow,
     );
   }

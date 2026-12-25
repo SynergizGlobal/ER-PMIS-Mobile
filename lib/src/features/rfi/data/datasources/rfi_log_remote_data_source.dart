@@ -34,6 +34,21 @@ class RfiLogRemoteDataSource {
         .toList(growable: false);
   }
 
+  Future<bool> fetchCanReopen() async {
+    try {
+      final Response<dynamic> response = await _dio.get<dynamic>(
+        ApiConstants.rfiReopenAccessPath,
+      );
+      final Object? data = response.data;
+      if (data is Map) {
+        return data['canReopen'] == true;
+      }
+    } on Object {
+      return false;
+    }
+    return false;
+  }
+
   Future<RfiLogReport> fetchReport(int id) async {
     final Response<dynamic> response = await _dio.get<dynamic>(
       RfiLogLinks.reportPath(id),

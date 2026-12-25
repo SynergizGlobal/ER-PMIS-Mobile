@@ -8,6 +8,8 @@ class RfiInspectionFilter {
     this.contractId,
     this.structureType,
     this.structureId,
+    this.componentId,
+    this.elementId,
     this.itemId,
     this.materialId,
     this.qualityOrSafetyId,
@@ -19,6 +21,8 @@ class RfiInspectionFilter {
   final String? contractId;
   final String? structureType;
   final int? structureId;
+  final String? componentId;
+  final String? elementId;
   final int? itemId;
   final int? materialId;
   final int? qualityOrSafetyId;
@@ -29,9 +33,11 @@ class RfiInspectionFilter {
   static const int contractIndex = 2;
   static const int structureTypeIndex = 3;
   static const int structureIndex = 4;
-  static const int itemIndex = 5;
-  static const int materialIndex = 6;
-  static const int qualityIndex = 7;
+  static const int componentIndex = 5;
+  static const int elementIndex = 6;
+  static const int itemIndex = 7;
+  static const int materialIndex = 8;
+  static const int qualityIndex = 9;
 
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
@@ -40,6 +46,8 @@ class RfiInspectionFilter {
       'contractId': contractId,
       'structureType': structureType,
       'structureId': structureId,
+      'componentId': componentId,
+      'elementId': elementId,
       'itemId': itemId,
       'materialId': materialId,
       'qualityOrSafetyId': qualityOrSafetyId,
@@ -54,6 +62,8 @@ class RfiInspectionFilter {
       contractId: _stringOrNull(json['contractId']),
       structureType: _stringOrNull(json['structureType']),
       structureId: _intOrNull(json['structureId']),
+      componentId: _stringOrNull(json['componentId']),
+      elementId: _stringOrNull(json['elementId']),
       itemId: _intOrNull(json['itemId']),
       materialId: _intOrNull(json['materialId']),
       qualityOrSafetyId: _intOrNull(json['qualityOrSafetyId']),
@@ -87,6 +97,12 @@ class RfiInspectionFilter {
       structureId: index > structureIndex
           ? structureId
           : (index == structureIndex ? number : null),
+      componentId: index > componentIndex
+          ? componentId
+          : (index == componentIndex ? text : null),
+      elementId: index > elementIndex
+          ? elementId
+          : (index == elementIndex ? text : null),
       itemId: index > itemIndex ? itemId : (index == itemIndex ? number : null),
       materialId: index > materialIndex
           ? materialId
@@ -105,6 +121,8 @@ class RfiInspectionFilter {
       contractId: _keepText(contractId, catalog.contracts),
       structureType: _keepText(structureType, catalog.structureTypes),
       structureId: _keepNumber(structureId, catalog.structures),
+      componentId: _keepText(componentId, catalog.components),
+      elementId: _keepText(elementId, catalog.elements),
       itemId: _keepNumber(itemId, catalog.items),
       materialId: _keepNumber(materialId, catalog.materials),
       qualityOrSafetyId: _keepNumber(qualityOrSafetyId, catalog.qualitySafety),
@@ -120,6 +138,8 @@ class RfiInspectionFilter {
         other.contractId == contractId &&
         other.structureType == structureType &&
         other.structureId == structureId &&
+        other.componentId == componentId &&
+        other.elementId == elementId &&
         other.itemId == itemId &&
         other.materialId == materialId &&
         other.qualityOrSafetyId == qualityOrSafetyId &&
@@ -133,6 +153,8 @@ class RfiInspectionFilter {
     contractId,
     structureType,
     structureId,
+    componentId,
+    elementId,
     itemId,
     materialId,
     qualityOrSafetyId,

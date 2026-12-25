@@ -18,6 +18,7 @@ class RfiLogState {
     required this.rows,
     required this.loading,
     required this.error,
+    this.canReopenAccess = false,
   });
 
   factory RfiLogState.initial() {
@@ -35,6 +36,7 @@ class RfiLogState {
   final List<RfiLogRow> rows;
   final bool loading;
   final Object? error;
+  final bool canReopenAccess;
 
   RfiLogState copyWith({
     RfiInspectionFilter? filter,
@@ -43,6 +45,7 @@ class RfiLogState {
     bool? loading,
     Object? error = _keepError,
     bool clearError = false,
+    bool? canReopenAccess,
   }) {
     return RfiLogState(
       filter: filter ?? this.filter,
@@ -52,6 +55,7 @@ class RfiLogState {
       error: clearError
           ? null
           : (identical(error, _keepError) ? this.error : error),
+      canReopenAccess: canReopenAccess ?? this.canReopenAccess,
     );
   }
 }
@@ -120,6 +124,16 @@ class RfiLogController extends AutoDisposeNotifier<RfiLogState> {
     );
   }
 
+  void selectComponent(String? value) {
+    apply(
+      state.filter.selectAt(RfiInspectionFilter.componentIndex, text: value),
+    );
+  }
+
+  void selectElement(String? value) {
+    apply(state.filter.selectAt(RfiInspectionFilter.elementIndex, text: value));
+  }
+
   void selectItem(int? value) {
     apply(state.filter.selectAt(RfiInspectionFilter.itemIndex, number: value));
   }
@@ -147,15 +161,20 @@ class RfiLogController extends AutoDisposeNotifier<RfiLogState> {
     final RfiInspectionFilter requested = state.filter;
     state = state.copyWith(loading: true, clearError: true);
     try {
+      final RfiLogRemoteDataSource logSource = ref.read(
+        rfiLogRemoteDataSourceProvider,
+      );
       final List<Object> results = await Future.wait<Object>(<Future<Object>>[
         ref.read(rfiInspectionRemoteDataSourceProvider).fetchFilters(requested),
-        ref.read(rfiLogRemoteDataSourceProvider).fetchRows(requested),
+        logSource.fetchRows(requested),
+        logSource.fetchCanReopen(),
       ]);
       if (_disposed || ticket != _ticket) {
         return;
       }
       final RfiInspectionCatalog catalog = results[0] as RfiInspectionCatalog;
       final List<RfiLogRow> rows = results[1] as List<RfiLogRow>;
+      final bool canReopenAccess = results[2] as bool;
       final RfiInspectionFilter pruned = requested.retainValid(catalog);
       if (pruned != requested) {
         state = state.copyWith(filter: pruned, loading: true, clearError: true);
@@ -168,6 +187,7 @@ class RfiLogController extends AutoDisposeNotifier<RfiLogState> {
         rows: rows,
         loading: false,
         clearError: true,
+        canReopenAccess: canReopenAccess,
       );
     } on Object catch (error) {
       if (_disposed || ticket != _ticket) {

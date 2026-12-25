@@ -8,7 +8,9 @@ import 'package:er_pmis_mobile/src/features/works/domain/entities/daily_progress
 import 'package:er_pmis_mobile/src/features/works/domain/entities/exception_report.dart';
 import 'package:er_pmis_mobile/src/features/works/domain/entities/exception_report_detail.dart';
 import 'package:er_pmis_mobile/src/features/works/domain/entities/execution_progress_segment.dart';
+import 'package:er_pmis_mobile/src/features/works/domain/entities/progress_table_row.dart';
 import 'package:er_pmis_mobile/src/features/works/domain/entities/site_photo_row.dart';
+import 'package:er_pmis_mobile/src/features/works/domain/entities/trackwork_chart.dart';
 import 'package:er_pmis_mobile/src/features/works/domain/entities/works_tree.dart';
 import 'package:er_pmis_mobile/src/features/works/domain/execution_chart_data.dart';
 
@@ -27,16 +29,37 @@ final executionProgressProvider =
       return ExecutionChartData.fromSegments(segments);
     });
 
-final sitePhotosProvider =
-    FutureProvider.family<List<SitePhotoRow>, String>((
+final trackworkProvider = FutureProvider.family<TrackworkChart, String>((
+  ref,
+  String projectId,
+) {
+  return ref.watch(worksRemoteDataSourceProvider).fetchTrackwork(projectId);
+});
+
+final stationDetailProvider = FutureProvider.family<StationStripChart, String>((
+  ref,
+  String projectId,
+) {
+  return ref.watch(worksRemoteDataSourceProvider).fetchStationDetail(projectId);
+});
+
+final progressTableProvider =
+    FutureProvider.family<List<ProgressTableRow>, ProgressTableQuery>((
       ref,
-      String projectId,
-    ) async {
-      final List<Map<String, dynamic>> rows = await ref
-          .watch(worksRemoteDataSourceProvider)
-          .fetchSitePhotos(projectId: projectId);
-      return rows.map(SitePhotoRow.fromMap).toList(growable: false);
+      ProgressTableQuery query,
+    ) {
+      return ref.watch(worksRemoteDataSourceProvider).fetchProgressTable(query);
     });
+
+final sitePhotosProvider = FutureProvider.family<List<SitePhotoRow>, String>((
+  ref,
+  String projectId,
+) async {
+  final List<Map<String, dynamic>> rows = await ref
+      .watch(worksRemoteDataSourceProvider)
+      .fetchSitePhotos(projectId: projectId);
+  return rows.map(SitePhotoRow.fromMap).toList(growable: false);
+});
 
 final dailyProgressProvider =
     FutureProvider.family<List<DailyProgressRow>, DailyProgressQuery>((
@@ -55,12 +78,14 @@ final dailyProgressProvider =
       return rows.map(DailyProgressRow.fromMap).toList(growable: false);
     });
 
-final structurePhotoBytesProvider =
-    FutureProvider.family<Uint8List, String>((ref, String fileName) async {
-      return ref
-          .watch(worksRemoteDataSourceProvider)
-          .fetchStructurePhotoBytes(fileName);
-    });
+final structurePhotoBytesProvider = FutureProvider.family<Uint8List, String>((
+  ref,
+  String fileName,
+) async {
+  return ref
+      .watch(worksRemoteDataSourceProvider)
+      .fetchStructurePhotoBytes(fileName);
+});
 
 final exceptionReportProvider =
     FutureProvider.family<ExceptionReportData, String>((

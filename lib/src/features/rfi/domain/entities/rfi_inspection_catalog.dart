@@ -8,6 +8,8 @@ class RfiInspectionCatalog {
     this.contracts = const <RfiFilterOption>[],
     this.structureTypes = const <RfiFilterOption>[],
     this.structures = const <RfiFilterOption>[],
+    this.components = const <RfiFilterOption>[],
+    this.elements = const <RfiFilterOption>[],
     this.items = const <RfiFilterOption>[],
     this.materials = const <RfiFilterOption>[],
     this.qualitySafety = const <RfiFilterOption>[],
@@ -19,6 +21,8 @@ class RfiInspectionCatalog {
   final List<RfiFilterOption> contracts;
   final List<RfiFilterOption> structureTypes;
   final List<RfiFilterOption> structures;
+  final List<RfiFilterOption> components;
+  final List<RfiFilterOption> elements;
   final List<RfiFilterOption> items;
   final List<RfiFilterOption> materials;
   final List<RfiFilterOption> qualitySafety;
@@ -31,6 +35,8 @@ class RfiInspectionCatalog {
       contracts: contracts,
       structureTypes: structureTypes,
       structures: structures,
+      components: components,
+      elements: elements,
       items: items,
       materials: materials,
       qualitySafety: qualitySafety,

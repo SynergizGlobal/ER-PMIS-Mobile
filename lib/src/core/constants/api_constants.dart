@@ -38,6 +38,23 @@ class ApiConstants {
       '/projects/api/getProjectListByType';
   static const String executionProgressPath = '/execution/progress';
 
+  /// GET `?project=` → Track Strip Chart (`fromM`/`toM`/`activities`/`segments`).
+  static const String trackworkPath = '/api/trackwork';
+
+  /// GET `?project=` → Station Strip Chart (`stations` array).
+  static const String stationDetailPath = '/api/station-detail';
+
+  /// GET `?projectId=` plus optional drill keys → Progress Table rows.
+  static const String progressTablePath = '/api/progresstablev2';
+
+  /// Drill query keys in order: Structure Types → Structure → Component → Element.
+  static const List<String> progressTableDrillKeys = <String>[
+    'structureType',
+    'structure',
+    'component',
+    'element',
+  ];
+
   /// GET `?projectId=` → site photos rows for Project Overview → Site Images.
   static const String sitePhotosDisplayPath = '/execution/site-photos-display';
 
@@ -395,8 +412,7 @@ class ApiConstants {
   static const String rfiSummaryDateRangePath = '/api/rfi-summary/date-range';
   static const String rfiSummaryReportExcelPath =
       '/api/rfi-summary/report/excel';
-  static const String rfiSummaryReportPdfPath =
-      '/api/rfi-summary/report/pdf';
+  static const String rfiSummaryReportPdfPath = '/api/rfi-summary/report/pdf';
 
   /// Reports → Issues → Pending Issues Report (formId 296 / issues-report).
   static const String pendingIssuesHodListPath =
@@ -459,6 +475,9 @@ class ApiConstants {
 
   /// POST (no body). Reopens a closed RFI (`INSPECTION_DONE`).
   static String rfiReopenPath(int id) => '/rfi/reopen/$id';
+
+  /// GET → `{ "canReopen": true|false }` — gates Reopen on the RFI Log.
+  static const String rfiReopenAccessPath = '/rfi/reopen-access';
 
   /// GET `?rfiCategory=&contractId=` → people for Change Executive.
   static const String rfiEngineerNamesPath = '/rfi/engineer-names';
@@ -620,6 +639,10 @@ class ApiConstants {
   static const String rfiBulkSubmitNoRfiRequiredPath =
       '/rfi/bulkSubmitNoRfiRequired';
   static const String rfiLogListPath = '/api/rfiLog/getAllRfiLogDetails';
+  static const String rfiLogFilterComponentPath =
+      '/api/rfiLog/filter-list-component';
+  static const String rfiLogFilterElementPath =
+      '/api/rfiLog/filter-list-element';
   static const String rfiLogReportPath = '/api/rfiLog/getRfiReportDetails';
   static const String rfiLogPreviewFilesPath = '/api/rfiLog/previewFiles';
   static const String rfiLogPdfDownloadPath = '/api/rfiLog/pdf/download';

@@ -6,7 +6,9 @@ import 'package:er_pmis_mobile/src/features/works/presentation/pages/daily_progr
 import 'package:er_pmis_mobile/src/features/works/presentation/pages/exception_report_page.dart';
 import 'package:er_pmis_mobile/src/features/works/presentation/pages/site_images_page.dart';
 import 'package:er_pmis_mobile/src/features/works/presentation/providers/works_providers.dart';
+import 'package:er_pmis_mobile/src/features/works/presentation/widgets/progress_table_panel.dart';
 import 'package:er_pmis_mobile/src/features/works/presentation/widgets/project_progress_panel.dart';
+import 'package:er_pmis_mobile/src/features/works/presentation/widgets/track_strip_chart_panel.dart';
 
 enum ProjectOverviewSection {
   projectOverview,
@@ -17,10 +19,7 @@ enum ProjectOverviewSection {
   siteImages,
 }
 
-enum StripChartChild {
-  track,
-  station,
-}
+enum StripChartChild { track, station }
 
 class ProjectOverviewPage extends ConsumerStatefulWidget {
   const ProjectOverviewPage({
@@ -48,15 +47,14 @@ class _ProjectOverviewPageState extends ConsumerState<ProjectOverviewPage> {
 
   static const List<({ProjectOverviewSection section, String label})>
   _mainChips = <({ProjectOverviewSection section, String label})>[
-    (section: ProjectOverviewSection.projectOverview, label: 'Project Overview'),
     (
-      section: ProjectOverviewSection.executionStripChart,
-      label: 'Execution Strip Chart',
+      section: ProjectOverviewSection.projectOverview,
+      label: 'Project Overview',
     ),
-    (section: ProjectOverviewSection.progressTable, label: 'Progress Table'),
+    // shortcut: Execution Strip Chart chip hidden for now, restore by putting it back in _mainChips.
+    // shortcut: Progress Table chip hidden for now, restore by putting it back in _mainChips.
     (section: ProjectOverviewSection.dailyProgress, label: 'Daily Progress'),
-    // Chip label; body embeds existing Exception Report.
-    (section: ProjectOverviewSection.exceptionReport, label: 'Execution Report'),
+    // shortcut: Execution Report chip hidden for now, restore by putting it back in _mainChips.
     (section: ProjectOverviewSection.siteImages, label: 'Site Images'),
   ];
 
@@ -64,8 +62,11 @@ class _ProjectOverviewPageState extends ConsumerState<ProjectOverviewPage> {
   void initState() {
     super.initState();
     _selected = widget.initialSection;
-    if (widget.initialSection == ProjectOverviewSection.executionStripChart) {
-      _stripChild = StripChartChild.track;
+    if (_selected == ProjectOverviewSection.executionStripChart ||
+        _selected == ProjectOverviewSection.progressTable ||
+        _selected == ProjectOverviewSection.exceptionReport) {
+      // Chip is hidden; do not land on a section the user cannot see.
+      _selected = ProjectOverviewSection.projectOverview;
     }
   }
 
@@ -99,6 +100,16 @@ class _ProjectOverviewPageState extends ConsumerState<ProjectOverviewPage> {
   Future<void> _refreshProgress() async {
     ref.invalidate(executionProgressProvider(widget.projectId));
     await ref.read(executionProgressProvider(widget.projectId).future);
+  }
+
+  Future<void> _refreshTrackwork() async {
+    ref.invalidate(trackworkProvider(widget.projectId));
+    await ref.read(trackworkProvider(widget.projectId).future);
+  }
+
+  Future<void> _refreshStations() async {
+    ref.invalidate(stationDetailProvider(widget.projectId));
+    await ref.read(stationDetailProvider(widget.projectId).future);
   }
 
   @override
@@ -136,15 +147,15 @@ class _ProjectOverviewPageState extends ConsumerState<ProjectOverviewPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
             child: _HubChipRow(
-              children: _mainChips.map((
-                ({ProjectOverviewSection section, String label}) item,
-              ) {
-                return _HubChoiceChip(
-                  label: item.label,
-                  selected: _selected == item.section,
-                  onSelected: () => _select(item.section),
-                );
-              }).toList(growable: false),
+              children: _mainChips
+                  .map((({ProjectOverviewSection section, String label}) item) {
+                    return _HubChoiceChip(
+                      label: item.label,
+                      selected: _selected == item.section,
+                      onSelected: () => _select(item.section),
+                    );
+                  })
+                  .toList(growable: false),
             ),
           ),
           if (_showStripChildren)
@@ -155,8 +166,7 @@ class _ProjectOverviewPageState extends ConsumerState<ProjectOverviewPage> {
                   _HubChoiceChip(
                     label: 'Track Strip Chart',
                     selected: _stripChild == StripChartChild.track,
-                    onSelected: () =>
-                        _selectStripChild(StripChartChild.track),
+                    onSelected: () => _selectStripChild(StripChartChild.track),
                   ),
                   _HubChoiceChip(
                     label: 'Station Strip Chart',
@@ -190,27 +200,22 @@ class _ProjectOverviewPageState extends ConsumerState<ProjectOverviewPage> {
       case ProjectOverviewSection.executionStripChart:
         if (_stripChild == StripChartChild.track) {
           return _ScrollablePanel(
-            onRefresh: _refreshProgress,
+            onRefresh: _refreshTrackwork,
             child: _OverviewCard(
               projectId: widget.projectId,
-              child: ProjectProgressPanel(
-                projectId: widget.projectId,
-                fallbackName: widget.fallbackName,
-              ),
+              child: TrackStripChartPanel(projectId: widget.projectId),
             ),
           );
         }
-        return _PlaceholderPanel(
-          projectId: widget.projectId,
-          message:
-              'Station Strip Chart will appear here once the API is available.',
+        return _ScrollablePanel(
+          onRefresh: _refreshStations,
+          child: _OverviewCard(
+            projectId: widget.projectId,
+            child: StationStripChartPanel(projectId: widget.projectId),
+          ),
         );
       case ProjectOverviewSection.progressTable:
-        return _PlaceholderPanel(
-          projectId: widget.projectId,
-          message:
-              'Progress table will appear here once the API is available.',
-        );
+        return ProgressTablePanel(projectId: widget.projectId);
       case ProjectOverviewSection.dailyProgress:
         return DailyProgressPage(
           projectId: widget.projectId,
@@ -347,53 +352,6 @@ class _OverviewCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _PlaceholderPanel extends StatelessWidget {
-  const _PlaceholderPanel({required this.projectId, required this.message});
-
-  final String projectId;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-      children: <Widget>[
-        Material(
-          color: AppPalette.of(context).cardSurface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-            side: BorderSide(color: colors.outlineVariant),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'Project ID: $projectId',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  message,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

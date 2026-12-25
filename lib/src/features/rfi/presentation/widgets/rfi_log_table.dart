@@ -12,13 +12,37 @@ class RfiLogTable extends StatelessWidget {
     required this.rows,
     required this.onPreview,
     required this.onDownload,
+    required this.onAction,
+    required this.canReopenAccess,
     this.downloadingRow,
   });
 
   final List<RfiLogRow> rows;
   final ValueChanged<RfiLogRow> onPreview;
   final ValueChanged<RfiLogRow> onDownload;
+  final void Function(RfiLogRow row, RfiLogRowAction action) onAction;
+  final bool canReopenAccess;
   final RfiLogRow? downloadingRow;
+
+  static const List<String> headerLabels = <String>[
+    'RFI Category',
+    'RFI ID',
+    'RFI Raised Date',
+    'ID Of Structure',
+    'RFI Description',
+    'RFI Sent To',
+    'Contractor Representative',
+    "Employer's Engineer",
+    'Date Responded',
+    'Contractor',
+    'Engineer',
+    'Status',
+    'Notes',
+    'View',
+    'Preview',
+    'Download',
+    'Action',
+  ];
 
   static const List<_LogColumn> _columns = <_LogColumn>[
     _LogColumn('RFI Category', 120),
@@ -34,6 +58,7 @@ class RfiLogTable extends StatelessWidget {
     _LogColumn('Notes', 110),
     _LogColumn('Preview', 72, group: 'View'),
     _LogColumn('Download', 88, group: 'View'),
+    _LogColumn('Action', 72),
   ];
 
   @override
@@ -57,6 +82,8 @@ class RfiLogTable extends StatelessWidget {
               index: index,
               onPreview: onPreview,
               onDownload: onDownload,
+              onAction: onAction,
+              canReopenAccess: canReopenAccess,
               downloadingRow: downloadingRow,
             );
           },
@@ -159,6 +186,8 @@ class _LogDataRow extends StatelessWidget {
     required this.index,
     required this.onPreview,
     required this.onDownload,
+    required this.onAction,
+    required this.canReopenAccess,
     required this.downloadingRow,
   });
 
@@ -166,6 +195,8 @@ class _LogDataRow extends StatelessWidget {
   final int index;
   final ValueChanged<RfiLogRow> onPreview;
   final ValueChanged<RfiLogRow> onDownload;
+  final void Function(RfiLogRow row, RfiLogRowAction action) onAction;
+  final bool canReopenAccess;
   final RfiLogRow? downloadingRow;
 
   @override
@@ -241,9 +272,76 @@ class _LogDataRow extends StatelessWidget {
                   : const Icon(Icons.download_rounded, size: 20),
             ),
           ),
+          SizedBox(
+            width: RfiLogTable._columns[13].width,
+            child: _ActionCell(
+              row: row,
+              canReopenAccess: canReopenAccess,
+              onAction: onAction,
+            ),
+          ),
         ],
       ),
     );
+  }
+}
+
+class _ActionCell extends StatelessWidget {
+  const _ActionCell({
+    required this.row,
+    required this.canReopenAccess,
+    required this.onAction,
+  });
+
+  final RfiLogRow row;
+  final bool canReopenAccess;
+  final void Function(RfiLogRow row, RfiLogRowAction action) onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<RfiLogRowAction> actions = rfiLogRowActions(
+      row,
+      canReopenAccess: canReopenAccess,
+    );
+    if (actions.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        child: Text('—'),
+      );
+    }
+    return IconButton(
+      tooltip: 'Action',
+      visualDensity: VisualDensity.compact,
+      onPressed: () => _pick(context, actions),
+      icon: const Icon(Icons.more_vert_rounded, size: 20),
+    );
+  }
+
+  Future<void> _pick(
+    BuildContext context,
+    List<RfiLogRowAction> actions,
+  ) async {
+    final RfiLogRowAction? picked = await showModalBottomSheet<RfiLogRowAction>(
+      context: context,
+      showDragHandle: true,
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              for (final RfiLogRowAction action in actions)
+                ListTile(
+                  title: Text(action.menuLabel),
+                  onTap: () => Navigator.pop(sheetContext, action),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    if (picked != null) {
+      onAction(row, picked);
+    }
   }
 }
 
