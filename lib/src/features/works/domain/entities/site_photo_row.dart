@@ -38,6 +38,31 @@ class SitePhotoRow {
     return DateFormat('dd-MM-yyyy').format(created);
   }
 
+  /// Web gallery type fallback: empty / N/A → `Others`.
+  String get galleryType => structureType == 'N/A' ? 'Others' : structureType;
+
+  /// Web gallery structure fallback: empty / N/A → `Unnamed structure`.
+  String get galleryStructure =>
+      structure == 'N/A' ? 'Unnamed structure' : structure;
+
+  /// Web gallery component fallback: empty / N/A → `General`.
+  String get galleryComponent =>
+      structureComponent == 'N/A' ? 'General' : structureComponent;
+
+  /// Web gallery element: empty / N/A → blank.
+  String get galleryElement => componentId == 'N/A' ? '' : componentId;
+
+  String get gallerySection => section == 'N/A' ? '—' : section;
+
+  String get galleryActivity => activityName == 'N/A' ? '' : activityName;
+
+  String get galleryDescription {
+    if (description == 'N/A') {
+      return '';
+    }
+    return description.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
   /// Prefer explicit location; fall back to section like the web compare pane.
   String get displayLocation {
     if (location != 'N/A') {
