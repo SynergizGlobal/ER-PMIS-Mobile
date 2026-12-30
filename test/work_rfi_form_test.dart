@@ -435,8 +435,50 @@ void main() {
     expect(detail.measurements.single.activityId, '362805');
     expect(detail.measurements.single.no, '6');
     expect(detail.measurements.single.length, '44');
+    expect(detail.boqItem, isEmpty);
+    expect(detail.measurements.single.billItem, isEmpty);
     expect(parseWorkRfiDetail(<String, dynamic>{}), isNull);
     expect(parseWorkRfiDetail(null), isNull);
+  });
+
+  test('detail restores Bill Item Yes from saved boqItem and row billItem', () {
+    final WorkRfiDetail? detail = parseWorkRfiDetail(<String, dynamic>{
+      'id': 33,
+      'project': 'P01',
+      'contract': 'P01EN01',
+      'structureType': 'Important Bridge',
+      'structure': 7,
+      'component': 'Excavation & Levelling',
+      'element': 'Excavation',
+      'activity': '2902',
+      'activityList': <String>['2902'],
+      'rfiDescriptionList': <String>['71'],
+      'enclosuresList': <dynamic>[69],
+      'rfiRequired': 'Yes',
+      'action': 'Create',
+      'typeOfRFI': 'Spot RFI',
+      'userIdOfRepresentative': 'PMIS_RU_001',
+      'nameOfRepresentative': 'IT Test Contractor Rep',
+      'timeOfInspection': '14:30',
+      'dateOfSubmission': '2026-10-01',
+      'dateOfInspection': '2026-10-01',
+      'description': 'Testing _ RFI',
+      'boqItem': 'Yes',
+      'measurements': <Map<String, dynamic>>[
+        <String, dynamic>{
+          'measurementType': 'Volume',
+          'activityIdFk': 362805,
+          'activityName': 'Earth Filling',
+          'billItem': '1.01',
+        },
+      ],
+    });
+
+    expect(detail, isNotNull);
+    expect(detail!.boqItem, 'Yes');
+    expect(workRfiBoqItemRequiredFromSaved(detail.boqItem), 'Yes');
+    expect(workRfiBoqItemRequiredFromSaved(''), 'No');
+    expect(detail.measurements.single.billItem, '1.01');
   });
 
   test(
@@ -707,7 +749,8 @@ void main() {
       expect(body['dateOfSubmission'], '2026-10-01');
       expect(body['timeOfInspection'], '14:30');
       expect(body['dateOfInspection'], '2026-10-01');
-      expect(body['boqItemRequired'], isEmpty);
+      expect(body['boqItemRequired'], 'No');
+      expect(body['boqItem'], 'No');
       expect(body['selectedEnclosures'], <String>['69']);
       expect(body['enclosures'], <String>['69']);
       expect(body['projectId'], 'P01');
@@ -727,6 +770,7 @@ void main() {
       expect(row['weight'], isEmpty);
       expect(row['no'], 6);
       expect(row['totalQty'], 511104);
+      expect(row['billItem'], isEmpty);
     },
   );
 
@@ -779,7 +823,8 @@ void main() {
       expect(body['dateOfSubmission'], isEmpty);
       expect(body['timeOfInspection'], isEmpty);
       expect(body['dateOfInspection'], isEmpty);
-      expect(body['boqItemRequired'], isEmpty);
+      expect(body['boqItemRequired'], 'No');
+      expect(body['boqItem'], isEmpty);
       expect(body['selectedEnclosures'], isEmpty);
       expect(body['enclosures'], isEmpty);
       expect(body['selectedRfiDescriptions'], <String>['58']);
@@ -1119,8 +1164,8 @@ void main() {
         'dateOfSubmission': '2026-10-13',
         'timeOfInspection': '12:54',
         'dateOfInspection': '2026-10-13',
-        'boqItemRequired': '',
-        'boqItem': '',
+        'boqItemRequired': 'No',
+        'boqItem': 'No',
         'selectedEnclosures': <String>['4', '34', '44'],
         'description': '',
         'activities': <Map<String, dynamic>>[
@@ -1133,6 +1178,7 @@ void main() {
             'component': '',
             'element': '',
             'description': 'Measurement description',
+            'billItem': '',
             'measurementType': 'Number',
             'units': 'Nos',
             'length': '',
@@ -1181,7 +1227,7 @@ void main() {
 
       expect(body['activity'], '362805');
       expect(body['selectedActivities'], <String>['362805']);
-      expect(body['boqItemRequired'], '');
+      expect(body['boqItemRequired'], 'No');
       expect(body['boqItem'], '');
       expect(body['progressDate'], '2026-10-12');
       expect(body['dateOfSubmission'], '');
@@ -1229,9 +1275,10 @@ void main() {
         ),
         workRfiP6ActivityUnresolvedMessage,
       );
-      expect(parseWorkRfiP6ActivityIds(<Object?>[362805, '362805', 0, 'x']), <
-        String
-      >['362805']);
+      expect(
+        parseWorkRfiP6ActivityIds(<Object?>[362805, '362805', 0, 'x']),
+        <String>['362805'],
+      );
     });
 
     test('other structure types keep the strip-chart activity id', () {
@@ -1300,7 +1347,53 @@ void main() {
       expect(row['activityId'], '2174');
       expect(row['no'], 5);
       expect(row['totalQty'], 5);
-      expect(body['boqItemRequired'], '');
+      expect(body['boqItemRequired'], 'No');
+    });
+
+    test('Bill Item Yes posts boq flags and the selected billItem code', () {
+      final WorkRfiSubmitDraft draft = blanketingDraft(rfiRequired: 'Yes');
+      final Map<String, dynamic> body = buildWorkRfiPayload(
+        WorkRfiSubmitDraft(
+          project: draft.project,
+          contract: draft.contract,
+          structureType: draft.structureType,
+          structure: draft.structure,
+          component: draft.component,
+          element: draft.element,
+          componentIds: draft.componentIds,
+          elementIds: draft.elementIds,
+          chainageFrom: draft.chainageFrom,
+          chainageTo: draft.chainageTo,
+          layer: draft.layer,
+          activities: <WorkRfiMeasurementDraft>[
+            WorkRfiMeasurementDraft(
+              activityId: draft.activities.single.activityId,
+              activityName: draft.activities.single.activityName,
+              key: draft.activities.single.key,
+              description: draft.activities.single.description,
+              measurementType: draft.activities.single.measurementType,
+              units: draft.activities.single.units,
+              no: draft.activities.single.no,
+              billItem: '1.01',
+            ),
+          ],
+          descriptionIds: draft.descriptionIds,
+          rfiRequired: draft.rfiRequired,
+          typeOfRfi: draft.typeOfRfi,
+          contractorRepresentative: draft.contractorRepresentative,
+          progressDate: draft.progressDate,
+          dateOfSubmission: draft.dateOfSubmission,
+          timeOfInspection: draft.timeOfInspection,
+          dateOfInspection: draft.dateOfInspection,
+          enclosureIds: draft.enclosureIds,
+          description: draft.description,
+          today: draft.today,
+          boqItemRequired: 'Yes',
+        ),
+      );
+      expect(body['boqItemRequired'], 'Yes');
+      expect(body['boqItem'], 'Yes');
+      expect(activityRow(body)['billItem'], '1.01');
     });
   });
 
@@ -1818,6 +1911,106 @@ void main() {
         (WorkRfiOption o) => o.id == 'PMIS_CO_002',
       );
       expect(koustav.label, 'KOUSTAV PAL');
+    });
+  });
+
+  group('bill items', () {
+    test('uses the same BOQ endpoint as the web form', () {
+      expect(ApiConstants.workRfiBoqItemsPath, '/rfi/api/boqItems');
+    });
+
+    test('parses schedules and keeps serial numbers like 01', () {
+      final List<WorkRfiBillSchedule> schedules = parseWorkRfiBillSchedules(
+        <Map<String, dynamic>>[
+          <String, dynamic>{
+            'id': 'schedule-1',
+            'name': 'Schedule A',
+            'items': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'id': '11',
+                'serialNo': '01',
+                'description': 'Earth work',
+                'code': '1.01',
+                'quantity': 12.5,
+                'unit': 'Cum',
+              },
+              <String, dynamic>{
+                'id': '12',
+                'serialNo': '02',
+                'description': '',
+                'code': '',
+                'quantity': 1,
+                'unit': 'Nos',
+              },
+            ],
+          },
+        ],
+      );
+      expect(schedules, hasLength(1));
+      expect(schedules.single.name, 'Schedule A');
+      expect(schedules.single.items, hasLength(1));
+      expect(schedules.single.items.single.code, '1.01');
+      expect(schedules.single.items.single.serialNo, '01');
+      expect(schedules.single.items.single.quantity, '12.5');
+      expect(schedules.single.items.single.unit, 'Cum');
+    });
+
+    test('maps BOQ units to Type of Measurement and Units', () {
+      expect(workRfiMeasurementFromBillUnit('Sq.m'), (
+        type: 'Area',
+        units: 'm²',
+      ));
+      expect(workRfiMeasurementFromBillUnit('cum'), (
+        type: 'Volume',
+        units: 'm³',
+      ));
+      expect(workRfiMeasurementFromBillUnit('RMT'), (
+        type: 'Length',
+        units: 'm',
+      ));
+      expect(workRfiMeasurementFromBillUnit('MT-KM'), (
+        type: 'Length',
+        units: 'km',
+      ));
+      expect(workRfiMeasurementFromBillUnit('kg'), (
+        type: 'Weight',
+        units: 'kg',
+      ));
+      expect(workRfiMeasurementFromBillUnit('Tonne'), (
+        type: 'Weight',
+        units: 'ton',
+      ));
+      expect(workRfiMeasurementFromBillUnit('Each'), (
+        type: 'Number',
+        units: 'Nos',
+      ));
+      expect(workRfiMeasurementFromBillUnit('LS'), isNull);
+    });
+
+    test('keeps billItem when selected activity rows are rebuilt', () {
+      final List<WorkRfiMeasurementDraft> rows =
+          workRfiRowsForSelectedActivityNames(
+            catalog: const <WorkRfiActivityOption>[
+              WorkRfiActivityOption(
+                id: '10',
+                label: 'Earth Filling',
+                component: 'Earthwork',
+                element: 'Fill',
+              ),
+            ],
+            selectedNames: const <String>['Earth Filling'],
+            existing: const <WorkRfiMeasurementDraft>[
+              WorkRfiMeasurementDraft(
+                activityId: '10',
+                activityName: 'Earth Filling',
+                key: '10',
+                component: 'Earthwork',
+                element: 'Fill',
+                billItem: '1.01',
+              ),
+            ],
+          );
+      expect(rows.single.billItem, '1.01');
     });
   });
 }

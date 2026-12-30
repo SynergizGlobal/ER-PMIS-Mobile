@@ -256,6 +256,14 @@ class WorkRfiRemoteDataSource {
     return parseWorkRfiEnclosures(response.data);
   }
 
+  Future<List<WorkRfiBillSchedule>> fetchBoqItems(String contractId) async {
+    final Response<dynamic> response = await _dio.post<dynamic>(
+      ApiConstants.workRfiBoqItemsPath,
+      data: <String, dynamic>{'contractId': contractId.trim()},
+    );
+    return parseWorkRfiBillSchedules(response.data);
+  }
+
   Future<List<WorkRfiOption>> fetchRepresentatives(String contractId) async {
     final Response<dynamic> response = await _dio.get<dynamic>(
       ApiConstants.workRepresentativesPath,

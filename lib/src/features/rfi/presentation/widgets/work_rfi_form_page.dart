@@ -72,6 +72,10 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
   List<WorkRfiOption> _layers = <WorkRfiOption>[];
   String _layerId = '';
   String _rfiRequired = '';
+  String _boqItemRequired = 'No';
+  List<WorkRfiBillSchedule> _billSchedules = <WorkRfiBillSchedule>[];
+  bool _loadingBoq = false;
+  int _boqTicket = 0;
   String _typeOfRfi = '';
   // Saved values of the RFI being edited; an unchanged pair is exempt from the
   // Date of Inspection rule (see workRfiValidationMessage).
@@ -224,6 +228,7 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
     _applyDetail(detail);
     _representatives = _withRepresentative(_representatives);
     unawaited(_loadRepresentatives());
+    unawaited(_loadBoqItems());
     await _restore(detail);
     if (!mounted) {
       return;
@@ -271,6 +276,7 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
     _rfiRequired = detail.rfiRequired == 'Yes' || detail.rfiRequired == 'No'
         ? detail.rfiRequired
         : '';
+    _boqItemRequired = workRfiBoqItemRequiredFromSaved(detail.boqItem);
     _typeOfRfi = detail.typeOfRfi;
     _originalTypeOfRfi = detail.typeOfRfi;
     _originalDateOfInspection = detail.dateOfInspection;
@@ -484,6 +490,7 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
       _clearRepresentative();
     });
     unawaited(_loadRepresentatives());
+    unawaited(_loadBoqItems());
     final List<WorkRfiOption>? options = await _guard(
       _source.fetchStructureTypes(id),
       'Structure types unavailable',
@@ -705,7 +712,10 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
       return;
     }
     final String label = _earthworkActivityName;
-    final WorkRfiOption option = WorkRfiOption(id: _structureType, label: label);
+    final WorkRfiOption option = WorkRfiOption(
+      id: _structureType,
+      label: label,
+    );
     setState(() {
       _loadingActivities = false;
       _activityCatalog = <WorkRfiActivityOption>[
@@ -1134,6 +1144,7 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
       originalDateOfInspection: _originalDateOfInspection,
       editing: _editing,
       action: _editing ? _action : workRfiFixedAction,
+      boqItemRequired: _boqItemRequired,
     );
   }
 
@@ -1161,6 +1172,7 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
                       children: <Widget>[
                         _locationCard(),
                         _activityCard(),
+                        _billItemCard(),
                         _measurementCard(),
                       ],
                     )
@@ -1738,6 +1750,13 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
     );
   }
 
+  Widget _billItemCard() {
+    return _section(
+      title: 'BILL ITEM',
+      children: <Widget>[_labeled('Bill Item', child: _billItemRadio())],
+    );
+  }
+
   Widget _measurementCard() {
     return _section(
       title: 'MEASUREMENT',
@@ -1745,10 +1764,30 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
     );
   }
 
+  bool get _showBillCol => _boqItemRequired == 'Yes';
+
+  List<String> get _activeMeasureLabels {
+    if (!_showBillCol) {
+      return _measureLabels;
+    }
+    return <String>[
+      ..._measureLabels.take(5),
+      'Bill Item',
+      ..._measureLabels.skip(5),
+    ];
+  }
+
+  List<double> get _activeMeasureWidths {
+    if (!_showBillCol) {
+      return _measureWidths;
+    }
+    return <double>[..._measureWidths.take(5), 128, ..._measureWidths.skip(5)];
+  }
+
   Widget _measurementTable() {
     const double headerHeight = 48;
     const double rowHeight = 68;
-    final double width = _measureWidths.fold<double>(
+    final double width = _activeMeasureWidths.fold<double>(
       0,
       (double total, double value) => total + value,
     );
@@ -1802,15 +1841,15 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
         height: 48,
         child: Row(
           children: <Widget>[
-            for (var i = 0; i < _measureLabels.length; i++)
+            for (var i = 0; i < _activeMeasureLabels.length; i++)
               SizedBox(
-                width: _measureWidths[i],
+                width: _activeMeasureWidths[i],
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Align(
                     alignment: i == 0 ? Alignment.center : Alignment.centerLeft,
                     child: Text(
-                      _measureLabels[i],
+                      _activeMeasureLabels[i],
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -1875,6 +1914,7 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
   Widget _measureDataRow(_MeasureRow row, int index) {
     final WorkRfiMeasureFields fields = workRfiFieldsFor(row.measurementType);
     final List<String> units = workRfiUnitsFor(row.measurementType);
+    final int billShift = _showBillCol ? 1 : 0;
     final bool fadePeer =
         index > 0 && _rows[index - 1].groupKey == row.groupKey;
     final Color mark = Theme.of(context).brightness == Brightness.dark
@@ -1931,8 +1971,9 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
               ],
             ),
           ),
+          if (_showBillCol) _fixedCell(5, _billItemCell(row)),
           _fixedCell(
-            5,
+            5 + billShift,
             _tablePicker(
               text: row.measurementType,
               hint: 'Select',
@@ -1940,7 +1981,7 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
             ),
           ),
           _fixedCell(
-            6,
+            6 + billShift,
             _tablePicker(
               text: row.units,
               hint: 'Select',
@@ -1949,14 +1990,26 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
                   : () => _pickMeasureUnits(row, units),
             ),
           ),
-          _fixedCell(7, _numberCell(row.length, enabled: fields.length)),
-          _fixedCell(8, _numberCell(row.breadth, enabled: fields.breadth)),
-          _fixedCell(9, _numberCell(row.height, enabled: fields.height)),
-          _fixedCell(10, _numberCell(row.weight, enabled: fields.weight)),
-          _fixedCell(11, _numberCell(row.no, enabled: fields.no)),
-          _fixedCell(12, _totalCell(row)),
+          _fixedCell(
+            7 + billShift,
+            _numberCell(row.length, enabled: fields.length),
+          ),
+          _fixedCell(
+            8 + billShift,
+            _numberCell(row.breadth, enabled: fields.breadth),
+          ),
+          _fixedCell(
+            9 + billShift,
+            _numberCell(row.height, enabled: fields.height),
+          ),
+          _fixedCell(
+            10 + billShift,
+            _numberCell(row.weight, enabled: fields.weight),
+          ),
+          _fixedCell(11 + billShift, _numberCell(row.no, enabled: fields.no)),
+          _fixedCell(12 + billShift, _totalCell(row)),
           SizedBox(
-            width: _measureWidths[13],
+            width: _activeMeasureWidths[13 + billShift],
             child: IconButton(
               tooltip: 'Remove',
               visualDensity: VisualDensity.compact,
@@ -2026,7 +2079,7 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
 
   Widget _fixedCell(int index, Widget child) {
     return SizedBox(
-      width: _measureWidths[index],
+      width: _activeMeasureWidths[index],
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         child: child,
@@ -2386,6 +2439,109 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
           fontWeight: hasValue ? FontWeight.w700 : FontWeight.w500,
         ),
       ),
+    );
+  }
+
+  Widget _billItemRadio() {
+    final _FieldTone tone = _fieldTone(
+      context,
+      enabled: !_fixedOnEdit,
+      focused: false,
+      selected: true,
+    );
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: tone.fill,
+          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+          border: Border.all(color: tone.border, width: tone.width),
+        ),
+        child: RadioGroup<String>(
+          groupValue: _boqItemRequired,
+          onChanged: _fixedOnEdit ? (_) {} : _setBoqItemRequired,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              _billRadioChoice('Yes'),
+              _billRadioChoice('No'),
+              const SizedBox(width: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _billRadioChoice(String value) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final bool selected = _boqItemRequired == value;
+    final Color mark = dark ? const Color(0xFF9DC0F0) : AppTheme.brandPrimary;
+    return Padding(
+      padding: const EdgeInsets.all(4),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: selected
+              ? mark.withValues(alpha: dark ? 0.22 : 0.1)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: selected ? mark : Colors.transparent,
+            width: selected ? 1.5 : 0,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Radio<String>(
+              value: value,
+              enabled: !_fixedOnEdit,
+              visualDensity: VisualDensity.compact,
+              fillColor: WidgetStateProperty.resolveWith((
+                Set<WidgetState> states,
+              ) {
+                if (states.contains(WidgetState.selected)) {
+                  return mark;
+                }
+                return dark ? const Color(0xFFB7C7DC) : const Color(0xFF64748B);
+              }),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Text(
+                value,
+                style: TextStyle(
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                  color: selected ? mark : _valueColor(context),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _billItemCell(_MeasureRow row) {
+    if (row.billItem.isEmpty) {
+      return _tablePicker(
+        text: '',
+        hint: '+ Select',
+        onTap: _locked ? null : () => _pickBillItem(row),
+      );
+    }
+    return Row(
+      children: <Widget>[
+        Expanded(child: _measureText(row.billItem)),
+        IconButton(
+          tooltip: 'Change bill item',
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+          onPressed: _locked ? null : () => unawaited(_pickBillItem(row)),
+          icon: const Icon(Icons.edit_outlined, size: 18),
+        ),
+      ],
     );
   }
 
@@ -2881,6 +3037,109 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
     _chainageAlertOpen = false;
   }
 
+  void _setBoqItemRequired(String? value) {
+    if (value == null || value == _boqItemRequired || _fixedOnEdit) {
+      return;
+    }
+    setState(() {
+      _boqItemRequired = value;
+      if (value == 'No') {
+        for (final _MeasureRow row in _rows) {
+          row.billItem = '';
+        }
+        _billSchedules = <WorkRfiBillSchedule>[];
+        _loadingBoq = false;
+      }
+    });
+    if (value == 'Yes') {
+      unawaited(_loadBoqItems());
+    }
+  }
+
+  Future<void> _loadBoqItems() async {
+    final String contractId = _contractId.trim();
+    if (_boqItemRequired != 'Yes' || contractId.isEmpty) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _billSchedules = <WorkRfiBillSchedule>[];
+        _loadingBoq = false;
+      });
+      return;
+    }
+    final int ticket = ++_boqTicket;
+    setState(() => _loadingBoq = true);
+    List<WorkRfiBillSchedule> schedules = const <WorkRfiBillSchedule>[];
+    try {
+      schedules = await _source.fetchBoqItems(contractId);
+    } on Object {
+      schedules = const <WorkRfiBillSchedule>[];
+    }
+    if (!mounted ||
+        ticket != _boqTicket ||
+        contractId != _contractId.trim() ||
+        _boqItemRequired != 'Yes') {
+      return;
+    }
+    setState(() {
+      _billSchedules = schedules;
+      _loadingBoq = false;
+    });
+  }
+
+  Future<void> _pickBillItem(_MeasureRow row) async {
+    if (_boqItemRequired != 'Yes') {
+      return;
+    }
+    if (_billSchedules.isEmpty) {
+      await _loadBoqItems();
+    }
+    if (!mounted) {
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (BuildContext sheetContext) {
+        return _BillItemPicker(
+          schedules: _billSchedules,
+          loading: _loadingBoq,
+          selectedCode: row.billItem,
+          enabled: !_locked,
+          onToggle: (WorkRfiBillItem item) => _toggleBillItem(row, item),
+        );
+      },
+    );
+  }
+
+  void _toggleBillItem(_MeasureRow row, WorkRfiBillItem item) {
+    setState(() {
+      if (row.billItem == item.code) {
+        row.billItem = '';
+        return;
+      }
+      row.billItem = item.code;
+      final ({String type, String units})? match =
+          workRfiMeasurementFromBillUnit(item.unit);
+      if (match == null) {
+        return;
+      }
+      if (row.measurementType != match.type) {
+        row.measurementType = match.type;
+        row.length.clear();
+        row.breadth.clear();
+        row.height.clear();
+        row.weight.clear();
+        row.no.clear();
+        row.totalQty.clear();
+      }
+      row.units = match.units;
+    });
+  }
+
   void _setRfiRequired(String? value) {
     if (value == null || value == _rfiRequired || _fixedOnEdit) {
       return;
@@ -2968,6 +3227,8 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
     _contractId = '';
     _contracts = <WorkRfiContractOption>[];
     _loadingContracts = false;
+    _billSchedules = <WorkRfiBillSchedule>[];
+    _loadingBoq = false;
     _clearStructureTypes();
   }
 
@@ -3167,7 +3428,8 @@ class _MeasureRow {
           enabled: workRfiFieldsFor(draft.measurementType).totalQty,
           raw: draft.totalQty,
         ),
-      );
+      ),
+      billItem = draft.billItem;
 
   final String rowKey;
   final String activityId;
@@ -3185,6 +3447,7 @@ class _MeasureRow {
 
   /// Typed Total Qty for Percent rows; other types compute the total.
   final TextEditingController totalQty;
+  String billItem;
   bool _disposed = false;
 
   String get groupKey => '$activityId|$component|$element';
@@ -3205,6 +3468,7 @@ class _MeasureRow {
       weight: weight.text,
       no: no.text,
       totalQty: totalQty.text,
+      billItem: billItem,
     );
   }
 
@@ -3408,6 +3672,7 @@ List<WorkRfiMeasurementDraft> _earthworkRowsForP6Ids({
         weight: i == 0 ? (template?.weight ?? '') : '',
         no: i == 0 ? (template?.no ?? '') : '',
         totalQty: i == 0 ? (template?.totalQty ?? '') : '',
+        billItem: i == 0 ? (template?.billItem ?? '') : '',
       ),
   ];
 }
@@ -3473,6 +3738,7 @@ WorkRfiMeasurementDraft _enrichEditRow(
     weight: row.weight,
     no: row.no,
     totalQty: row.totalQty,
+    billItem: row.billItem,
   );
 }
 
@@ -3529,6 +3795,269 @@ TimeOfDay? _timeOf(String raw) {
 
 String _apiTime(TimeOfDay time) {
   return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+}
+
+class _BillItemPicker extends StatefulWidget {
+  const _BillItemPicker({
+    required this.schedules,
+    required this.loading,
+    required this.selectedCode,
+    required this.enabled,
+    required this.onToggle,
+  });
+
+  final List<WorkRfiBillSchedule> schedules;
+  final bool loading;
+  final String selectedCode;
+  final bool enabled;
+  final void Function(WorkRfiBillItem item) onToggle;
+
+  @override
+  State<_BillItemPicker> createState() => _BillItemPickerState();
+}
+
+class _BillItemPickerState extends State<_BillItemPicker> {
+  final TextEditingController _search = TextEditingController();
+  late String _selectedCode = widget.selectedCode;
+  final Set<String> _expanded = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.schedules.isNotEmpty) {
+      _expanded.add(widget.schedules.first.id);
+    }
+    for (final WorkRfiBillSchedule schedule in widget.schedules) {
+      if (schedule.items.any(
+        (WorkRfiBillItem item) => item.code == widget.selectedCode,
+      )) {
+        _expanded.add(schedule.id);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String query = _search.text.trim().toLowerCase();
+    final bool searching = query.isNotEmpty;
+    final List<WorkRfiBillSchedule> visible =
+        <WorkRfiBillSchedule>[
+              for (final WorkRfiBillSchedule schedule in widget.schedules)
+                if (!searching)
+                  schedule
+                else
+                  WorkRfiBillSchedule(
+                    id: schedule.id,
+                    name: schedule.name,
+                    items: <WorkRfiBillItem>[
+                      for (final WorkRfiBillItem item in schedule.items)
+                        if (item.code.toLowerCase().contains(query) ||
+                            item.description.toLowerCase().contains(query))
+                          item,
+                    ],
+                  ),
+            ]
+            .where(
+              (WorkRfiBillSchedule schedule) =>
+                  schedule.items.isNotEmpty || !searching,
+            )
+            .toList();
+    final double maxHeight = MediaQuery.sizeOf(context).height * 0.7;
+    return SafeArea(
+      child: SizedBox(
+        height: maxHeight,
+        child: Column(
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Select Bill Item',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: TextField(
+                controller: _search,
+                enabled: !widget.loading && widget.schedules.isNotEmpty,
+                decoration: const InputDecoration(
+                  hintText: 'Search item code or description',
+                  prefixIcon: Icon(Icons.search),
+                  isDense: true,
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: <Widget>[
+                  SizedBox(
+                    width: 36,
+                    child: Text(
+                      'S.No',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      'Description',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      'Code',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 56,
+                    child: Text(
+                      'Qty',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 44,
+                    child: Text(
+                      'Unit',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 12),
+            Expanded(
+              child: widget.loading
+                  ? const Center(child: Text('Loading bill items...'))
+                  : widget.schedules.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'No bill items found for the selected contract.',
+                      ),
+                    )
+                  : visible.isEmpty
+                  ? Center(
+                      child: Text(
+                        'No bill items match “${_search.text.trim()}”.',
+                      ),
+                    )
+                  : ListView(
+                      children: <Widget>[
+                        for (final WorkRfiBillSchedule schedule
+                            in visible) ...<Widget>[
+                          ListTile(
+                            dense: true,
+                            leading: Icon(
+                              searching || _expanded.contains(schedule.id)
+                                  ? Icons.expand_more
+                                  : Icons.chevron_right,
+                            ),
+                            title: Text(
+                              schedule.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            onTap: searching
+                                ? null
+                                : () => setState(() {
+                                    if (!_expanded.add(schedule.id)) {
+                                      _expanded.remove(schedule.id);
+                                    }
+                                  }),
+                          ),
+                          if (searching || _expanded.contains(schedule.id))
+                            for (final WorkRfiBillItem item in schedule.items)
+                              InkWell(
+                                onTap: !widget.enabled
+                                    ? null
+                                    : () {
+                                        widget.onToggle(item);
+                                        setState(() {
+                                          _selectedCode =
+                                              _selectedCode == item.code
+                                              ? ''
+                                              : item.code;
+                                        });
+                                      },
+                                child: ColoredBox(
+                                  color: _selectedCode == item.code
+                                      ? Theme.of(context).colorScheme.primary
+                                            .withValues(alpha: 0.08)
+                                      : Colors.transparent,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 8,
+                                    ),
+                                    child: Row(
+                                      children: <Widget>[
+                                        SizedBox(
+                                          width: 36,
+                                          child: Text(item.serialNo),
+                                        ),
+                                        Expanded(
+                                          flex: 3,
+                                          child: Text(
+                                            item.description,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        Expanded(
+                                          flex: 2,
+                                          child: Text(item.code),
+                                        ),
+                                        SizedBox(
+                                          width: 56,
+                                          child: Text(item.quantity),
+                                        ),
+                                        SizedBox(
+                                          width: 44,
+                                          child: Text(item.unit),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                        ],
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _OptionPicker extends StatefulWidget {

@@ -590,6 +590,9 @@ class ApiConstants {
   static const String workRepresentativesPath = '/rfi/api/work-representatives';
   static const String workRfiEnclosuresPath = '/rfi/api/enclosures';
 
+  /// Web Create Works RFI: POST `{contractId}` → BOQ schedules and bill items.
+  static const String workRfiBoqItemsPath = '/rfi/api/boqItems';
+
   static String workRfiPath(int id) => '/rfi/api/workRfi/$id';
   static const String rfiFilterCategoryPath = '/rfi/filter-rfi-category';
   static const String rfiFilterProjectPath = '/rfi/filter-project';

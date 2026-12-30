@@ -125,6 +125,7 @@ class WorkRfiMeasurementDraft {
     this.weight = '',
     this.no = '',
     this.totalQty = '',
+    this.billItem = '',
   });
 
   final String activityId;
@@ -147,6 +148,9 @@ class WorkRfiMeasurementDraft {
 
   /// Typed Total Qty; only used when the type has `totalQty` (Percent).
   final String totalQty;
+
+  /// Selected BOQ item code, posted as `billItem` when Bill Item is Yes.
+  final String billItem;
 
   String get rowKey => key.trim().isEmpty ? activityId : key.trim();
 
@@ -183,6 +187,7 @@ class WorkRfiSubmitDraft {
     this.originalDateOfInspection = '',
     this.editing = false,
     this.action = workRfiFixedAction,
+    this.boqItemRequired = 'No',
   });
 
   final String project;
@@ -230,6 +235,9 @@ class WorkRfiSubmitDraft {
   /// Posted as `action`: Create on create; Update, Reassign or Rescheduled on
   /// edit.
   final String action;
+
+  /// Web Bill Item Yes/No. Default No, same as Create Works RFI.
+  final String boqItemRequired;
 }
 
 class WorkRfiDetail {
@@ -259,6 +267,7 @@ class WorkRfiDetail {
     this.chainageFrom = '',
     this.chainageTo = '',
     this.layer = '',
+    this.boqItem = '',
   });
 
   final int? id;
@@ -286,6 +295,94 @@ class WorkRfiDetail {
   final String chainageFrom;
   final String chainageTo;
   final String layer;
+
+  /// Saved web `boqItem` (`Yes` / `No` / empty). Truthy means Bill Item Yes.
+  final String boqItem;
+}
+
+class WorkRfiBillItem {
+  const WorkRfiBillItem({
+    required this.id,
+    required this.code,
+    this.serialNo = '',
+    this.description = '',
+    this.quantity = '',
+    this.unit = '',
+  });
+
+  final String id;
+  final String code;
+  final String serialNo;
+  final String description;
+  final String quantity;
+  final String unit;
+}
+
+class WorkRfiBillSchedule {
+  const WorkRfiBillSchedule({
+    required this.id,
+    required this.name,
+    required this.items,
+  });
+
+  final String id;
+  final String name;
+  final List<WorkRfiBillItem> items;
+}
+
+/// Web Create Works RFI: Bill Item Yes when saved `boqItem` is set.
+String workRfiBoqItemRequiredFromSaved(String boqItem) {
+  return boqItem.trim().isEmpty ? 'No' : 'Yes';
+}
+
+/// BOQ unit text -> measurement type and units, same map as the web form.
+({String type, String units})? workRfiMeasurementFromBillUnit(String rawUnit) {
+  final String unit = rawUnit.toLowerCase().replaceAll(RegExp(r'[\s.\-_]'), '');
+  return switch (unit) {
+    'sqm' || 'm2' || 'sqmtr' => (type: 'Area', units: 'm²'),
+    'cum' || 'm3' || 'cumtr' => (type: 'Volume', units: 'm³'),
+    'm' ||
+    'mtr' ||
+    'metre' ||
+    'meter' ||
+    'rm' ||
+    'rmt' => (type: 'Length', units: 'm'),
+    'km' || 'mtkm' => (type: 'Length', units: 'km'),
+    'kg' => (type: 'Weight', units: 'kg'),
+    'mt' || 'ton' || 'tonne' => (type: 'Weight', units: 'ton'),
+    'nos' || 'no' || 'each' => (type: 'Number', units: 'Nos'),
+    _ => null,
+  };
+}
+
+List<WorkRfiBillSchedule> parseWorkRfiBillSchedules(dynamic data) {
+  return <WorkRfiBillSchedule>[
+    for (final Map<String, dynamic> row in _rows(
+      data,
+      isRecord: (Map<String, dynamic> row) =>
+          row.containsKey('items') || row.containsKey('name'),
+    ))
+      WorkRfiBillSchedule(
+        id: _firstText(row, const <String>['id', 'scheduleId']),
+        name: _firstText(row, const <String>['name', 'scheduleName']),
+        items: <WorkRfiBillItem>[
+          for (final Map<String, dynamic> item in _rows(
+            row['items'],
+            isRecord: (Map<String, dynamic> item) =>
+                item.containsKey('code') || item.containsKey('description'),
+          ))
+            if (_text(item['code']).isNotEmpty)
+              WorkRfiBillItem(
+                id: _firstText(item, const <String>['id', 'itemId']),
+                code: _text(item['code']),
+                serialNo: _text(item['serialNo']),
+                description: _text(item['description']),
+                quantity: workRfiNumberText(item['quantity']),
+                unit: _text(item['unit']),
+              ),
+        ],
+      ),
+  ];
 }
 
 class WorkRfiEditActivities {
@@ -414,7 +511,10 @@ String? workRfiInspectionDateRuleError({
   final DateTime earliest = today.add(
     const Duration(hours: workRfiRegularLeadHours),
   );
-  final DateTime? inspection = workRfiInspectionDateTime(date, timeOfInspection);
+  final DateTime? inspection = workRfiInspectionDateTime(
+    date,
+    timeOfInspection,
+  );
   if (inspection != null) {
     return inspection.isBefore(earliest) ? workRfiRegularDateRule : null;
   }
@@ -1089,8 +1189,14 @@ Map<String, dynamic> buildWorkRfiPayload(WorkRfiSubmitDraft draft) {
     'dateOfSubmission': yes ? workRfiApiDate(draft.dateOfSubmission) : '',
     'timeOfInspection': yes ? workRfiApiTime(draft.timeOfInspection) : '',
     'dateOfInspection': yes ? workRfiApiDate(draft.dateOfInspection) : '',
-    'boqItemRequired': '',
-    'boqItem': '',
+    'boqItemRequired': draft.boqItemRequired.trim().isEmpty
+        ? 'No'
+        : draft.boqItemRequired.trim(),
+    'boqItem': no
+        ? ''
+        : (draft.boqItemRequired.trim().isEmpty
+              ? 'No'
+              : draft.boqItemRequired.trim()),
     'selectedEnclosures': enclosureIds,
     'description': draft.description,
     'componentIds': componentIds,
@@ -1440,6 +1546,7 @@ WorkRfiDetail? parseWorkRfiDetail(dynamic data) {
     ]),
     description: _text(map['description']),
     measurements: _measurements(map['measurements']),
+    boqItem: _firstText(map, const <String>['boqItem', 'boqItemRequired']),
     chainageFrom: _firstText(map, const <String>[
       'chainageFrom',
       'fromChainage',
@@ -1528,6 +1635,7 @@ WorkRfiEditActivities resolveWorkRfiEditActivities({
         height: row.height,
         weight: row.weight,
         no: row.no,
+        billItem: row.billItem,
       ),
     );
   }
@@ -1661,6 +1769,7 @@ Map<String, dynamic> _activityPayload(
     'component': row.component,
     'element': row.element,
     'description': row.description,
+    'billItem': row.billItem,
     'measurementType': row.measurementType,
     'units': row.units,
     'length': _measureValue(
@@ -1755,6 +1864,7 @@ WorkRfiMeasurementDraft _draftForOption(
         // Percent rows saved before Total Qty was typed kept the value in No.
         ? saved.no
         : saved.totalQty,
+    billItem: saved.billItem,
   );
 }
 
@@ -1788,6 +1898,7 @@ List<WorkRfiMeasurementDraft> _measurements(Object? value) {
         weight: workRfiNumberText(row['weight']),
         no: workRfiNumberText(row['noOfItems'] ?? row['no']),
         totalQty: workRfiNumberText(row['totalQty'] ?? row['totalQuantity']),
+        billItem: _text(row['billItem']),
       ),
   ];
 }
