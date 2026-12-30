@@ -127,7 +127,9 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
       !_editing && workRfiIsEarthworkOrBlanketing(_structureType);
 
   List<WorkRfiOption> get _activityNameOptions {
-    if (_keepsLocalActivity && _selectedActivities.isNotEmpty) {
+    if (_keepsLocalActivity &&
+        _activityCatalog.isEmpty &&
+        _selectedActivities.isNotEmpty) {
       return _selectedActivities;
     }
     return workRfiUniqueActivityNames(_activityCatalog);
@@ -395,16 +397,7 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
       return;
     }
     if (workRfiIsEarthworkOrBlanketing(detail.structureType)) {
-      final WorkRfiEditActivities resolved = resolveWorkRfiEditActivities(
-        options: <WorkRfiOption>[
-          WorkRfiOption(id: detail.structureType, label: detail.structureType),
-        ],
-        activityList: detail.activityList,
-        activityId: detail.activity,
-        measurements: detail.measurements,
-      );
-      _selectedActivities = resolved.selected;
-      _replaceRows(resolved.rows);
+      await _loadEarthworkEditActivities(detail);
     } else {
       final List<WorkRfiActivityOption>? catalog = await _guard(
         _source.fetchActivities(
@@ -592,6 +585,9 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
       }
     });
     if (selected.isEmpty) {
+      if (keepLocalActivity) {
+        _restoreLocalEarthworkActivity();
+      }
       return;
     }
     final List<WorkRfiElementOption>? options = await _guard(
@@ -616,14 +612,20 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
       _loadingElements = false;
       _elementOptions = catalog;
       _selectedElements = kept;
-      if (!keepLocalActivity) {
+      if (!keepLocalActivity || kept.isNotEmpty) {
         _loadingActivities = true;
       }
     });
-    // Components alone still post elementName:null pairs to the activities API.
-    if (!keepLocalActivity) {
-      await _reloadActivities(ticket: ticket);
+    if (keepLocalActivity) {
+      if (kept.isEmpty) {
+        _restoreLocalEarthworkActivity();
+        return;
+      }
+      await _reloadP6Activities(ticket: ticket);
+      return;
     }
+    // Components alone still post elementName:null pairs to the activities API.
+    await _reloadActivities(ticket: ticket);
   }
 
   Future<void> _setElements(List<WorkRfiElementOption> selected) async {
@@ -631,7 +633,16 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
       return;
     }
     if (_keepsLocalActivity) {
-      setState(() => _selectedElements = selected);
+      final int ticket = _bump(resetDescriptions: false);
+      setState(() {
+        _selectedElements = selected;
+        _loadingActivities = selected.isNotEmpty;
+      });
+      if (selected.isEmpty) {
+        _restoreLocalEarthworkActivity();
+        return;
+      }
+      await _reloadP6Activities(ticket: ticket);
       return;
     }
     final int ticket = _bump();
@@ -676,6 +687,218 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
         _activityCatalog = catalog ?? <WorkRfiActivityOption>[];
       }
     });
+  }
+
+  String _p6LookupName({required String label, required String id}) {
+    final String name = label.trim();
+    return name.isNotEmpty ? name : id.trim();
+  }
+
+  String get _earthworkActivityName {
+    final String label =
+        _optionLabel(_structureTypes, _structureType) ?? _structureType;
+    return label.trim().isEmpty ? _structureType : label.trim();
+  }
+
+  void _restoreLocalEarthworkActivity() {
+    if (!mounted) {
+      return;
+    }
+    final String label = _earthworkActivityName;
+    final WorkRfiOption option = WorkRfiOption(id: _structureType, label: label);
+    setState(() {
+      _loadingActivities = false;
+      _activityCatalog = <WorkRfiActivityOption>[
+        WorkRfiActivityOption(id: option.id, label: option.label),
+      ];
+      _selectedActivities = <WorkRfiOption>[option];
+      _replaceRows(<WorkRfiMeasurementDraft>[
+        WorkRfiMeasurementDraft(
+          activityId: option.id,
+          activityName: option.label,
+          key: option.id,
+        ),
+      ]);
+    });
+  }
+
+  Future<void> _reloadP6Activities({required int ticket}) async {
+    final String component = _selectedComponents.isEmpty
+        ? ''
+        : _p6LookupName(
+            label: _selectedComponents.first.label,
+            id: _selectedComponents.first.id,
+          );
+    final String element = _selectedElements.isEmpty
+        ? ''
+        : _p6LookupName(
+            label: _selectedElements.first.label,
+            id: _selectedElements.first.id,
+          );
+    if (_contractId.isEmpty ||
+        _structureId.isEmpty ||
+        component.isEmpty ||
+        element.isEmpty) {
+      if (!mounted || ticket != _cascade) {
+        return;
+      }
+      _restoreLocalEarthworkActivity();
+      return;
+    }
+    final List<String>? ids = await _guard(
+      _source.fetchP6ActivityIds(
+        contractId: _contractId,
+        structureId: _structureId,
+        structureType: _structureType,
+        component: component,
+        element: element,
+      ),
+      'P6 activity unavailable',
+    );
+    if (!mounted || ticket != _cascade) {
+      return;
+    }
+    if (ids == null || ids.isEmpty) {
+      _restoreLocalEarthworkActivity();
+      if (ids != null && ids.isEmpty && mounted) {
+        await AppDialog.show(
+          context,
+          variant: AppDialogVariant.warning,
+          title: 'P6 activity unavailable',
+          message: workRfiP6ActivityUnresolvedMessage,
+        );
+      }
+      return;
+    }
+    final String activityName = _earthworkActivityName;
+    final List<WorkRfiActivityOption> catalog = workRfiP6ActivityOptions(
+      ids: ids,
+      activityName: activityName,
+      component: component,
+      element: element,
+    );
+    final List<WorkRfiMeasurementDraft> existing = <WorkRfiMeasurementDraft>[
+      for (final _MeasureRow row in _rows) row.toDraft(),
+    ];
+    setState(() {
+      _loadingActivities = false;
+      _activityCatalog = catalog;
+      _selectedActivities = workRfiUniqueActivityNames(catalog);
+      _replaceRows(
+        _earthworkRowsForP6Ids(
+          ids: ids,
+          activityName: activityName,
+          existing: existing,
+        ),
+      );
+    });
+  }
+
+  Future<void> _loadEarthworkEditActivities(WorkRfiDetail detail) async {
+    final String component = _selectedComponents.isEmpty
+        ? detail.component
+        : _p6LookupName(
+            label: _selectedComponents.first.label,
+            id: _selectedComponents.first.id,
+          );
+    final String element = _selectedElements.isEmpty
+        ? detail.element
+        : _p6LookupName(
+            label: _selectedElements.first.label,
+            id: _selectedElements.first.id,
+          );
+    List<String> ids = const <String>[];
+    if (detail.contract.trim().isNotEmpty &&
+        detail.structure.trim().isNotEmpty &&
+        component.trim().isNotEmpty &&
+        element.trim().isNotEmpty) {
+      ids =
+          await _guard(
+            _source.fetchP6ActivityIds(
+              contractId: detail.contract,
+              structureId: detail.structure,
+              structureType: detail.structureType,
+              component: component,
+              element: element,
+            ),
+            'P6 activity unavailable',
+          ) ??
+          const <String>[];
+    }
+    if (!mounted) {
+      return;
+    }
+    if (ids.isEmpty) {
+      ids = <String>[
+        for (final String id in <String>[
+          ...detail.activityList,
+          detail.activity,
+          for (final WorkRfiMeasurementDraft row in detail.measurements)
+            row.activityId,
+        ])
+          if (workRfiIsPostedP6ActivityId(id)) id.trim(),
+      ];
+      ids = ids.toSet().toList(growable: false);
+    }
+    final String activityName = detail.structureType.trim().isEmpty
+        ? _earthworkActivityName
+        : detail.structureType.trim();
+    final List<WorkRfiActivityOption> catalog = workRfiP6ActivityOptions(
+      ids: ids,
+      activityName: activityName,
+      component: component,
+      element: element,
+    );
+    _activityCatalog = catalog;
+    if (catalog.isEmpty) {
+      _selectedActivities = <WorkRfiOption>[
+        WorkRfiOption(id: activityName, label: activityName),
+      ];
+      _replaceRows(
+        detail.measurements.isEmpty
+            ? <WorkRfiMeasurementDraft>[
+                WorkRfiMeasurementDraft(
+                  activityId: activityName,
+                  activityName: activityName,
+                ),
+              ]
+            : detail.measurements,
+      );
+      return;
+    }
+    final WorkRfiEditActivities resolved = resolveWorkRfiEditActivities(
+      options: <WorkRfiOption>[
+        for (final WorkRfiActivityOption option in catalog) option.toOption(),
+      ],
+      activityList: <String>[
+        for (final String id in detail.activityList)
+          if (workRfiIsPostedP6ActivityId(id)) id,
+      ],
+      activityId: workRfiIsPostedP6ActivityId(detail.activity)
+          ? detail.activity
+          : '',
+      measurements: <WorkRfiMeasurementDraft>[
+        for (final WorkRfiMeasurementDraft row in detail.measurements)
+          if (workRfiIsPostedP6ActivityId(row.activityId)) row,
+      ],
+    );
+    final List<WorkRfiMeasurementDraft> rows = resolved.rows.isEmpty
+        ? _earthworkRowsForP6Ids(
+            ids: ids,
+            activityName: activityName,
+            existing: detail.measurements,
+          )
+        : resolved.rows;
+    _selectedActivities = _activityNamesFromEditSelection(
+      resolved.selected.isEmpty
+          ? <WorkRfiOption>[
+              for (final WorkRfiActivityOption option in catalog)
+                option.toOption(),
+            ]
+          : resolved.selected,
+      catalog,
+    );
+    _replaceRows(_enrichEditRows(rows, catalog));
   }
 
   Future<void> _pickComponents() async {
@@ -728,23 +951,12 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
     final List<String> names = <String>[
       for (final WorkRfiOption option in selected) option.id.trim(),
     ];
-    final List<WorkRfiMeasurementDraft> drafts;
-    if (_keepsLocalActivity) {
-      drafts = workRfiRowsForSelectedActivityNames(
-        catalog: <WorkRfiActivityOption>[
-          for (final WorkRfiOption option in selected)
-            WorkRfiActivityOption(id: option.id, label: option.label),
-        ],
-        selectedNames: names,
-        existing: existing,
-      );
-    } else {
-      drafts = workRfiRowsForSelectedActivityNames(
-        catalog: _activityCatalog,
-        selectedNames: names,
-        existing: existing,
-      );
-    }
+    final List<WorkRfiMeasurementDraft> drafts =
+        workRfiRowsForSelectedActivityNames(
+          catalog: _activityCatalog,
+          selectedNames: names,
+          existing: existing,
+        );
     setState(() {
       _selectedActivities = selected;
       _replaceRows(drafts);
@@ -3169,6 +3381,35 @@ bool _listsEqualByElementKey(
     }
   }
   return true;
+}
+
+List<WorkRfiMeasurementDraft> _earthworkRowsForP6Ids({
+  required List<String> ids,
+  required String activityName,
+  required List<WorkRfiMeasurementDraft> existing,
+}) {
+  final WorkRfiMeasurementDraft? template = existing.isEmpty
+      ? null
+      : existing.first;
+  return <WorkRfiMeasurementDraft>[
+    for (var i = 0; i < ids.length; i++)
+      WorkRfiMeasurementDraft(
+        activityId: ids[i],
+        activityName: activityName,
+        key: ids[i],
+        component: template?.component ?? '',
+        element: template?.element ?? '',
+        description: i == 0 ? (template?.description ?? '') : '',
+        measurementType: i == 0 ? (template?.measurementType ?? '') : '',
+        units: i == 0 ? (template?.units ?? '') : '',
+        length: i == 0 ? (template?.length ?? '') : '',
+        breadth: i == 0 ? (template?.breadth ?? '') : '',
+        height: i == 0 ? (template?.height ?? '') : '',
+        weight: i == 0 ? (template?.weight ?? '') : '',
+        no: i == 0 ? (template?.no ?? '') : '',
+        totalQty: i == 0 ? (template?.totalQty ?? '') : '',
+      ),
+  ];
 }
 
 List<WorkRfiOption> _activityNamesFromEditSelection(

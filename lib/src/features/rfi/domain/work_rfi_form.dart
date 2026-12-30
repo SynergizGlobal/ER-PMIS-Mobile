@@ -491,25 +491,64 @@ bool workRfiShowsChainage(String structureType) =>
 bool workRfiShowsLayer(String structureType) =>
     workRfiIsEarthworkOrBlanketing(structureType);
 
-/// Activity id the server expects for Earthwork and Blanketing. Those types
-/// have no strip-chart activity; the web form posts the string "0".
-const String workRfiLocalActivityWireId = '0';
-
-/// The activity id that goes on the wire for [row]. Earthwork and Blanketing
-/// use a local option id (the structure-type name) that the server cannot
-/// parse as an Integer, so it is replaced by [workRfiLocalActivityWireId].
-/// Every other type keeps the strip-chart activity id.
-String workRfiPostedActivityId({
-  required String structureType,
-  required String activityId,
-}) {
-  if (workRfiIsEarthworkOrBlanketing(structureType)) {
-    return workRfiLocalActivityWireId;
-  }
-  return activityId.trim();
-}
+/// Shown when Earthwork/Blanketing cannot resolve a real P6 activity id.
+const String workRfiP6ActivityUnresolvedMessage =
+    'Could not resolve the P6 activity id. Please reselect Component and Element.';
 
 bool _isNumericId(String value) => RegExp(r'^\d+$').hasMatch(value);
+
+/// True for a P6 activity id the Work RFI create API can look up.
+/// `"0"` is numeric but is not a real P6 id.
+bool workRfiIsPostedP6ActivityId(String value) {
+  final String id = value.trim();
+  return _isNumericId(id) && id != '0';
+}
+
+/// Unique numeric P6 activity ids from GET `/rfi/api/get-p6-activity-id`.
+List<String> parseWorkRfiP6ActivityIds(dynamic data) {
+  final List<Object?> values;
+  if (data is List) {
+    values = data;
+  } else if (data is Map) {
+    final Object? nested = data['data'] ?? data['result'] ?? data['content'];
+    values = nested is List ? nested : const <Object?>[];
+  } else {
+    values = const <Object?>[];
+  }
+  final List<String> ids = <String>[];
+  final Set<String> seen = <String>{};
+  for (final Object? value in values) {
+    final Object? raw = value is Map
+        ? (value['p6_activity_id'] ?? value['activityId'] ?? value['id'])
+        : value;
+    final String id = workRfiIdText(raw);
+    if (!workRfiIsPostedP6ActivityId(id) || !seen.add(id)) {
+      continue;
+    }
+    ids.add(id);
+  }
+  return ids;
+}
+
+/// Catalog rows for resolved Earthwork/Blanketing P6 ids. The label stays
+/// the structure-type name so the Activity picker still shows Blanketing.
+List<WorkRfiActivityOption> workRfiP6ActivityOptions({
+  required List<String> ids,
+  required String activityName,
+  String component = '',
+  String element = '',
+}) {
+  return <WorkRfiActivityOption>[
+    for (final String id in ids)
+      if (workRfiIsPostedP6ActivityId(id))
+        WorkRfiActivityOption(
+          id: id.trim(),
+          label: activityName,
+          component: component,
+          element: element,
+        ),
+  ];
+}
 
 List<WorkRfiOption> workRfiLayerOptions({
   required int minLayer,
@@ -839,11 +878,11 @@ String? workRfiValidationMessage(WorkRfiSubmitDraft draft) {
     final String name = row.activityName.trim().isEmpty
         ? 'activity'
         : row.activityName.trim();
-    final String wireId = workRfiPostedActivityId(
-      structureType: draft.structureType,
-      activityId: row.activityId,
-    );
-    if (!_isNumericId(wireId)) {
+    final String wireId = row.activityId.trim();
+    final bool earthwork = workRfiIsEarthworkOrBlanketing(draft.structureType);
+    if (earthwork
+        ? !workRfiIsPostedP6ActivityId(wireId)
+        : !_isNumericId(wireId)) {
       invalidActivities.add(name);
     }
     if (!workRfiMeasurementTypes.contains(row.measurementType)) {
@@ -910,6 +949,9 @@ String? workRfiValidationMessage(WorkRfiSubmitDraft draft) {
     }
   }
   if (invalidActivities.isNotEmpty) {
+    if (workRfiIsEarthworkOrBlanketing(draft.structureType)) {
+      return workRfiP6ActivityUnresolvedMessage;
+    }
     return 'Missing a valid activity for ${invalidActivities.join(', ')}. '
         'Please reselect the activity.';
   }
@@ -948,10 +990,7 @@ Map<String, dynamic> buildWorkRfiPayload(WorkRfiSubmitDraft draft) {
     if (row.activityId.trim().isEmpty) {
       continue;
     }
-    final String wireId = workRfiPostedActivityId(
-      structureType: draft.structureType,
-      activityId: row.activityId,
-    );
+    final String wireId = row.activityId.trim();
     if (seenActivity.add(wireId)) {
       activityIds.add(wireId);
     }
@@ -1026,11 +1065,7 @@ Map<String, dynamic> buildWorkRfiPayload(WorkRfiSubmitDraft draft) {
     'elementIds': elementIds,
     'activities': <Map<String, dynamic>>[
       for (final WorkRfiMeasurementDraft row in draft.activities)
-        _activityPayload(
-          row,
-          structureType: draft.structureType,
-          editing: draft.editing,
-        ),
+        _activityPayload(row, editing: draft.editing),
     ],
     'rfiDescriptions': descriptionIds,
     'enclosures': enclosureIds,
@@ -1571,13 +1606,9 @@ String workRfiNumberText(Object? value) {
 
 Map<String, dynamic> _activityPayload(
   WorkRfiMeasurementDraft row, {
-  required String structureType,
   required bool editing,
 }) {
-  final String wireId = workRfiPostedActivityId(
-    structureType: structureType,
-    activityId: row.activityId,
-  );
+  final String wireId = row.activityId.trim();
   final WorkRfiMeasureFields fields = workRfiFieldsFor(row.measurementType);
   final num? total = workRfiTotalQty(
     measurementType: row.measurementType,

@@ -196,6 +196,29 @@ class WorkRfiRemoteDataSource {
     return parseWorkRfiActivityOptions(response.data);
   }
 
+  /// Earthwork/Blanketing P6 ids. [component] and [element] are names, matching
+  /// the web GET `/rfi/api/get-p6-activity-id` query.
+  Future<List<String>> fetchP6ActivityIds({
+    required String contractId,
+    required String structureId,
+    required String structureType,
+    required String component,
+    required String element,
+  }) async {
+    final int? structureIdNum = int.tryParse(structureId.trim());
+    final Response<dynamic> response = await _dio.get<dynamic>(
+      ApiConstants.workRfiP6ActivityIdPath,
+      queryParameters: <String, dynamic>{
+        'contractId': contractId,
+        'structureId': structureIdNum ?? structureId,
+        'structureType': structureType,
+        'component': component,
+        'element': element,
+      },
+    );
+    return parseWorkRfiP6ActivityIds(response.data);
+  }
+
   Future<List<WorkRfiOption>> fetchDescriptions(
     List<String> activityNames,
   ) async {

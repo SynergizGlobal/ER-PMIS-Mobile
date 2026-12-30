@@ -579,6 +579,10 @@ class ApiConstants {
   /// Web Create Works RFI: POST with componentElementSelections (plural Lists).
   static const String workRfiActivitiesListsPath =
       '/getNewActivitiesUpdateActivitiesLists';
+
+  /// Web Earthwork/Blanketing: GET P6 activity ids by contract, structure,
+  /// and component/element names.
+  static const String workRfiP6ActivityIdPath = '/rfi/api/get-p6-activity-id';
   static const String rfiTypeDescriptionsPath = '/rfi/rfi-type-descriptions';
 
   /// GET `?contractId=P01EN01` → `[{userId, userName}]`, the contractor

@@ -1034,7 +1034,7 @@ void main() {
     WorkRfiSubmitDraft blanketingDraft({
       required String rfiRequired,
       String structureType = 'Blanketing',
-      String activityId = 'Blanketing',
+      String activityId = '362805',
       String activityName = 'Blanketing',
       String layer = 'Layer 2',
     }) {
@@ -1058,7 +1058,7 @@ void main() {
           WorkRfiMeasurementDraft(
             activityId: activityId,
             activityName: activityName,
-            key: workRfiLocalActivityWireId,
+            key: activityId,
             description: 'Measurement description',
             measurementType: 'Number',
             units: 'Nos',
@@ -1107,8 +1107,8 @@ void main() {
         'chainageFrom': '40',
         'chainageTo': '50',
         'layer': 'Layer 2',
-        'activity': '0',
-        'selectedActivities': <String>['0'],
+        'activity': '362805',
+        'selectedActivities': <String>['362805'],
         'rfiDescription': '',
         'selectedRfiDescriptions': <String>['1'],
         'rfiRequired': 'Yes',
@@ -1125,10 +1125,10 @@ void main() {
         'description': '',
         'activities': <Map<String, dynamic>>[
           <String, dynamic>{
-            'key': '0',
-            'id': '0',
-            'activityId': '0',
-            'activity': '0',
+            'key': '362805',
+            'id': '362805',
+            'activityId': '362805',
+            'activity': '362805',
             'activityName': 'Blanketing',
             'component': '',
             'element': '',
@@ -1174,13 +1174,13 @@ void main() {
       expect(body['chainageTo'], '50');
     });
 
-    test('Blanketing, RFI Required No keeps ids "0" and blank boq/dates', () {
+    test('Blanketing, RFI Required No keeps the P6 id and blank boq/dates', () {
       final WorkRfiSubmitDraft draft = blanketingDraft(rfiRequired: 'No');
       expect(workRfiValidationMessage(draft), isNull);
       final Map<String, dynamic> body = buildWorkRfiPayload(draft);
 
-      expect(body['activity'], '0');
-      expect(body['selectedActivities'], <String>['0']);
+      expect(body['activity'], '362805');
+      expect(body['selectedActivities'], <String>['362805']);
       expect(body['boqItemRequired'], '');
       expect(body['boqItem'], '');
       expect(body['progressDate'], '2026-10-12');
@@ -1190,30 +1190,48 @@ void main() {
       expect(body['selectedEnclosures'], isEmpty);
       expect(body['enclosures'], isEmpty);
       final Map<String, dynamic> row = activityRow(body);
-      expect(row['id'], '0');
-      expect(row['activityId'], '0');
-      expect(row['activity'], '0');
+      expect(row['id'], '362805');
+      expect(row['activityId'], '362805');
+      expect(row['activity'], '362805');
       expect(row['activityName'], 'Blanketing');
       expect(row['no'], '5');
       expect(row['totalQty'], 5);
     });
 
-    test('Earthwork also posts "0" and keeps its name in activityName', () {
+    test('Earthwork posts the P6 id and keeps its name in activityName', () {
       final Map<String, dynamic> body = buildWorkRfiPayload(
         blanketingDraft(
           rfiRequired: 'Yes',
           structureType: 'Earthwork',
-          activityId: 'Earthwork',
+          activityId: '362806',
           activityName: 'Earthwork',
         ),
       );
-      expect(body['activity'], '0');
-      expect(body['selectedActivities'], <String>['0']);
+      expect(body['activity'], '362806');
+      expect(body['selectedActivities'], <String>['362806']);
       final Map<String, dynamic> row = activityRow(body);
-      expect(row['id'], '0');
-      expect(row['activityId'], '0');
-      expect(row['activity'], '0');
+      expect(row['id'], '362806');
+      expect(row['activityId'], '362806');
+      expect(row['activity'], '362806');
       expect(row['activityName'], 'Earthwork');
+    });
+
+    test('Earthwork and Blanketing reject unresolved or zero activity ids', () {
+      expect(
+        workRfiValidationMessage(
+          blanketingDraft(rfiRequired: 'Yes', activityId: 'Blanketing'),
+        ),
+        workRfiP6ActivityUnresolvedMessage,
+      );
+      expect(
+        workRfiValidationMessage(
+          blanketingDraft(rfiRequired: 'Yes', activityId: '0'),
+        ),
+        workRfiP6ActivityUnresolvedMessage,
+      );
+      expect(parseWorkRfiP6ActivityIds(<Object?>[362805, '362805', 0, 'x']), <
+        String
+      >['362805']);
     });
 
     test('other structure types keep the strip-chart activity id', () {

@@ -535,6 +535,120 @@ void main() {
     _expectReadOnlyLookups(calls);
   });
 
+  test('earthwork P6 lookup sends component and element names', () async {
+    final List<RequestOptions> calls = <RequestOptions>[];
+    final WorkRfiRemoteDataSource source = WorkRfiRemoteDataSource(
+      _scriptedDio(
+        calls: calls,
+        body: (RequestOptions options) {
+          expect(options.path, ApiConstants.workRfiP6ActivityIdPath);
+          return <int>[362805, 362806];
+        },
+      ),
+    );
+
+    final List<String> ids = await source.fetchP6ActivityIds(
+      contractId: 'C01',
+      structureId: '170',
+      structureType: 'Blanketing',
+      component: 'Blanketing',
+      element: 'CH 25400 to CH 26000',
+    );
+
+    expect(calls.single.method, 'GET');
+    expect(calls.single.path, ApiConstants.workRfiP6ActivityIdPath);
+    expect(calls.single.queryParameters, <String, dynamic>{
+      'contractId': 'C01',
+      'structureId': 170,
+      'structureType': 'Blanketing',
+      'component': 'Blanketing',
+      'element': 'CH 25400 to CH 26000',
+    });
+    expect(ids, <String>['362805', '362806']);
+    _expectReadOnlyLookups(calls);
+  });
+
+  testWidgets('blanketing create resolves P6 ids after element names', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final List<RequestOptions> calls = <RequestOptions>[];
+    final WorkRfiRemoteDataSource source = WorkRfiRemoteDataSource(
+      _scriptedDio(calls: calls, body: _createFormBody),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          workRfiRemoteDataSourceProvider.overrideWithValue(source),
+        ],
+        child: const MaterialApp(home: WorkRfiFormPage()),
+      ),
+    );
+    await _until(tester, find.text('Select...'));
+    await _pick(
+      tester,
+      field: 'Select...',
+      sheet: 'Project',
+      option: 'Project Alpha',
+    );
+    await _pick(
+      tester,
+      field: 'Select...',
+      sheet: 'Contract',
+      option: 'Contract Alpha',
+    );
+    await _pick(
+      tester,
+      field: 'Select...',
+      sheet: 'Structure Type',
+      option: 'Blanketing',
+    );
+    await _pick(
+      tester,
+      field: WorkRfiFormPage.structureFieldKey,
+      sheet: 'Structure',
+      option: 'Structure 170',
+    );
+    await _pick(
+      tester,
+      field: WorkRfiFormPage.componentFieldKey,
+      sheet: 'Component',
+      option: 'Blanketing',
+    );
+    await _pick(
+      tester,
+      field: WorkRfiFormPage.elementFieldKey,
+      sheet: 'Element',
+      option: 'CH 25400 to CH 26000',
+    );
+
+    final RequestOptions lookup = _single(
+      calls,
+      ApiConstants.workRfiP6ActivityIdPath,
+    );
+    expect(lookup.method, 'GET');
+    expect(lookup.queryParameters, <String, dynamic>{
+      'contractId': 'C01',
+      'structureId': 170,
+      'structureType': 'Blanketing',
+      'component': 'Blanketing',
+      'element': 'CH 25400 to CH 26000',
+    });
+    expect(
+      calls.where(
+        (RequestOptions call) =>
+            call.path == ApiConstants.workRfiActivitiesListsPath,
+      ),
+      isEmpty,
+    );
+    _expectReadOnlyLookups(calls);
+  });
+
   testWidgets('create form loads activities after element selection', (
     WidgetTester tester,
   ) async {
@@ -906,6 +1020,8 @@ Object? _createFormBody(RequestOptions options) {
       ];
     case ApiConstants.rfiLayerRangePath:
       return <String, dynamic>{'minLayer': 1, 'maxLayer': 2};
+    case ApiConstants.workRfiP6ActivityIdPath:
+      return <int>[362805];
     case ApiConstants.workRfiComponentsListPath:
     case ApiConstants.activitiesUpdateComponentsPath:
       final String structureId =
