@@ -1312,8 +1312,13 @@ void main() {
     final DateTime tomorrow = DateTime(2026, 10, 14);
     final DateTime plusTwo = DateTime(2026, 10, 15);
 
-    bool allowed(String type, DateTime date) =>
-        workRfiInspectionDateAllowed(typeOfRfi: type, date: date, today: today);
+    bool allowed(String type, DateTime date, {String time = '12:00'}) =>
+        workRfiInspectionDateAllowed(
+          typeOfRfi: type,
+          date: date,
+          today: today,
+          timeOfInspection: time,
+        );
 
     WorkRfiSubmitDraft draft({
       String type = 'Regular RFI',
@@ -1354,10 +1359,10 @@ void main() {
       );
     }
 
-    test('earliest date: Regular is today + 2, Spot is today', () {
+    test('earliest date: Regular is date of now + 12 hours, Spot is today', () {
       expect(
         workRfiEarliestInspectionDate(typeOfRfi: 'Regular RFI', today: today),
-        plusTwo,
+        tomorrow,
       );
       expect(
         workRfiEarliestInspectionDate(typeOfRfi: 'Spot RFI', today: today),
@@ -1369,13 +1374,13 @@ void main() {
       );
     });
 
-    test('Regular + 2 rolls over month and year boundaries', () {
+    test('Regular + 12 hours rolls over month and year boundaries', () {
       expect(
         workRfiEarliestInspectionDate(
           typeOfRfi: 'Regular RFI',
-          today: DateTime(2026, 12, 31, 8),
+          today: DateTime(2026, 12, 31, 18),
         ),
-        DateTime(2027, 1, 2),
+        DateTime(2027, 1, 1),
       );
     });
 
@@ -1389,14 +1394,41 @@ void main() {
       expect(allowed('Spot RFI', todayDate), isTrue);
     });
 
-    test('tomorrow is rejected for Regular and accepted for Spot', () {
-      expect(allowed('Regular RFI', tomorrow), isFalse);
+    test('tomorrow before now + 12 hours is rejected for Regular', () {
+      expect(allowed('Regular RFI', tomorrow, time: '10:00'), isFalse);
       expect(allowed('Spot RFI', tomorrow), isTrue);
     });
 
-    test('today + 2 is accepted for Regular', () {
+    test('tomorrow at or after now + 12 hours is accepted for Regular', () {
+      expect(allowed('Regular RFI', tomorrow, time: '11:45'), isTrue);
       expect(allowed('Regular RFI', plusTwo), isTrue);
       expect(allowed('Regular RFI', DateTime(2026, 11, 1)), isTrue);
+    });
+
+    test('Regular before noon can use today once 12 hours have passed', () {
+      final DateTime morning = DateTime(2026, 10, 13, 9);
+      expect(
+        workRfiEarliestInspectionDate(typeOfRfi: 'Regular RFI', today: morning),
+        todayDate,
+      );
+      expect(
+        workRfiInspectionDateAllowed(
+          typeOfRfi: 'Regular RFI',
+          date: todayDate,
+          today: morning,
+          timeOfInspection: '20:59',
+        ),
+        isFalse,
+      );
+      expect(
+        workRfiInspectionDateAllowed(
+          typeOfRfi: 'Regular RFI',
+          date: todayDate,
+          today: morning,
+          timeOfInspection: '21:00',
+        ),
+        isTrue,
+      );
     });
 
     test('unknown type allows nothing', () {
@@ -1418,7 +1450,7 @@ void main() {
           current: tomorrow,
           today: today,
         ),
-        isNull,
+        tomorrow,
       );
       expect(
         workRfiInspectionDateAfterTypeChange(
@@ -1460,11 +1492,11 @@ void main() {
     test('validation names the Regular and Spot rules', () {
       expect(
         workRfiValidationMessage(draft(date: '2026-10-14')),
-        'Date of Inspection for a Regular RFI must be at least 2 days from today.',
+        'Date and Time of Inspection for a Regular RFI must be at least 12 hours from now.',
       );
       expect(
         workRfiValidationMessage(draft(date: '2026-10-13')),
-        'Date of Inspection for a Regular RFI must be at least 2 days from today.',
+        'Date and Time of Inspection for a Regular RFI must be at least 12 hours from now.',
       );
       expect(workRfiValidationMessage(draft(date: '2026-10-15')), isNull);
       expect(
@@ -1564,7 +1596,7 @@ void main() {
             originalDate: '2026-10-01',
           ),
         ),
-        'Date of Inspection for a Regular RFI must be at least 2 days from today.',
+        'Date and Time of Inspection for a Regular RFI must be at least 12 hours from now.',
       );
     });
   });

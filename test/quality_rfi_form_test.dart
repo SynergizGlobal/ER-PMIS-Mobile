@@ -299,7 +299,7 @@ void main() {
         qualityRfiValidationMessage(
           draft(type: 'Regular RFI', date: '2026-10-14'),
         ),
-        workRfiRegularDateRule,
+        isNull,
       );
       expect(
         qualityRfiValidationMessage(

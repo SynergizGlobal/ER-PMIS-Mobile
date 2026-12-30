@@ -95,8 +95,8 @@ class QualityRfiSubmitDraft {
   final String description;
   final bool editing;
 
-  /// Local calendar date used for the Date of Inspection rule. Defaults to the
-  /// device clock when null.
+  /// Local date-time used for the Date of Inspection rule. Defaults to the
+  /// device clock when null. Time of day matters for Regular.
   final DateTime? today;
 
   /// Saved Type of RFI / Date of Inspection of the RFI being edited (empty on
@@ -372,6 +372,7 @@ String? _qualityInspectionDateRuleMessage(QualityRfiSubmitDraft draft) {
     typeOfRfi: draft.typeOfRfi,
     date: date,
     today: draft.today ?? DateTime.now(),
+    timeOfInspection: draft.timeOfInspection,
   );
 }
 

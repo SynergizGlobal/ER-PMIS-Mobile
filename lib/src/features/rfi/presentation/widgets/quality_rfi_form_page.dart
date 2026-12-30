@@ -480,7 +480,7 @@ class _QualityRfiFormPageState extends ConsumerState<QualityRfiFormPage> {
     final DateTime? keptDate = workRfiInspectionDateAfterTypeChange(
       newType: picked,
       current: previousDate,
-      today: _today(),
+      today: DateTime.now(),
     );
     final bool cleared = previousDate != null && keptDate == null;
     setState(() {
@@ -494,7 +494,7 @@ class _QualityRfiFormPageState extends ConsumerState<QualityRfiFormPage> {
         workRfiInspectionDateRuleError(
           typeOfRfi: picked,
           date: previousDate,
-          today: _today(),
+          today: DateTime.now(),
         ) ??
         'The chosen Date of Inspection does not fit this Type of RFI.';
     await AppDialog.show(
@@ -509,7 +509,7 @@ class _QualityRfiFormPageState extends ConsumerState<QualityRfiFormPage> {
     if (_scheduleLocked) {
       return;
     }
-    final DateTime today = _today();
+    final DateTime today = DateTime.now();
     final DateTime? earliest = workRfiEarliestInspectionDate(
       typeOfRfi: _typeOfRfi,
       today: today,
@@ -579,7 +579,7 @@ class _QualityRfiFormPageState extends ConsumerState<QualityRfiFormPage> {
       enclosures: List<String>.from(_selectedEnclosureIds),
       description: _description.text,
       editing: _editing,
-      today: _today(),
+      today: DateTime.now(),
       originalTypeOfRfi: _originalTypeOfRfi,
       originalDateOfInspection: _originalDateOfInspection,
     );

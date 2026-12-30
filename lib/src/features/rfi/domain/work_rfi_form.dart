@@ -213,8 +213,8 @@ class WorkRfiSubmitDraft {
   final String chainageTo;
   final String layer;
 
-  /// Local calendar date used for the Date of Inspection rule. Defaults to the
-  /// device's current local date; tests inject a fixed value.
+  /// Local date-time used for the Date of Inspection rule. Defaults to the
+  /// device clock; tests inject a fixed value. Time of day matters for Regular.
   final DateTime? today;
 
   /// Saved Type of RFI / Date of Inspection of the RFI being edited (empty on
@@ -340,13 +340,13 @@ bool workRfiActionUnlocksSchedule(String action) =>
 const String workRfiRegularRfi = 'Regular RFI';
 const String workRfiSpotRfi = 'Spot RFI';
 
-/// Days after today that a Regular RFI inspection must be at the earliest.
-const int workRfiRegularLeadDays = 2;
+/// Hours from now that a Regular RFI inspection must be at the earliest.
+const int workRfiRegularLeadHours = 12;
 
 const String workRfiChooseTypeFirstMessage =
     'Please choose Type of RFI before selecting Date of Inspection.';
 const String workRfiRegularDateRule =
-    'Date of Inspection for a Regular RFI must be at least 2 days from today.';
+    'Date and Time of Inspection for a Regular RFI must be at least 12 hours from now.';
 const String workRfiSpotDateRule =
     'Date of Inspection for a Spot RFI cannot be in the past.';
 
@@ -356,49 +356,79 @@ DateTime workRfiDateOnly(DateTime value) {
 }
 
 /// Earliest allowed Date of Inspection for [typeOfRfi] given [today]
-/// (date only). Returns null when the type is not a known type.
+/// (date only). [today] is the current local date-time; Regular uses the
+/// clock so a 12-hour lead can land on today or tomorrow. Returns null
+/// when the type is not a known type.
 DateTime? workRfiEarliestInspectionDate({
   required String typeOfRfi,
   required DateTime today,
 }) {
-  final DateTime base = workRfiDateOnly(today);
   return switch (typeOfRfi.trim()) {
-    workRfiRegularRfi => DateTime(
-      base.year,
-      base.month,
-      base.day + workRfiRegularLeadDays,
+    workRfiRegularRfi => workRfiDateOnly(
+      today.add(const Duration(hours: workRfiRegularLeadHours)),
     ),
-    workRfiSpotRfi => base,
+    workRfiSpotRfi => workRfiDateOnly(today),
     _ => null,
   };
 }
 
-/// Rule message for [typeOfRfi] when [date] breaks it, otherwise null.
-/// A null date or an unknown type is not judged here.
+/// Combines a Date of Inspection with a Time of Inspection. Returns null
+/// when [timeOfInspection] is empty or not a recognised time.
+DateTime? workRfiInspectionDateTime(DateTime date, String timeOfInspection) {
+  final String api = workRfiApiTime(timeOfInspection);
+  if (api.isEmpty) {
+    return null;
+  }
+  final List<String> parts = api.split(':');
+  return DateTime(
+    date.year,
+    date.month,
+    date.day,
+    int.parse(parts[0]),
+    int.parse(parts[1]),
+  );
+}
+
+/// Rule message for [typeOfRfi] when [date] (and, for Regular, [timeOfInspection])
+/// breaks it, otherwise null. A null date or an unknown type is not judged here.
+/// When Regular has no time yet, only the earliest calendar date is checked.
 String? workRfiInspectionDateRuleError({
   required String typeOfRfi,
   required DateTime? date,
   required DateTime today,
+  String timeOfInspection = '',
 }) {
   if (date == null) {
     return null;
   }
-  final DateTime? earliest = workRfiEarliestInspectionDate(
-    typeOfRfi: typeOfRfi,
-    today: today,
-  );
-  if (earliest == null || !workRfiDateOnly(date).isBefore(earliest)) {
+  final String type = typeOfRfi.trim();
+  if (type == workRfiSpotRfi) {
+    if (workRfiDateOnly(date).isBefore(workRfiDateOnly(today))) {
+      return workRfiSpotDateRule;
+    }
     return null;
   }
-  return typeOfRfi.trim() == workRfiRegularRfi
-      ? workRfiRegularDateRule
-      : workRfiSpotDateRule;
+  if (type != workRfiRegularRfi) {
+    return null;
+  }
+  final DateTime earliest = today.add(
+    const Duration(hours: workRfiRegularLeadHours),
+  );
+  final DateTime? inspection = workRfiInspectionDateTime(date, timeOfInspection);
+  if (inspection != null) {
+    return inspection.isBefore(earliest) ? workRfiRegularDateRule : null;
+  }
+  if (workRfiDateOnly(date).isBefore(workRfiDateOnly(earliest))) {
+    return workRfiRegularDateRule;
+  }
+  return null;
 }
 
 bool workRfiInspectionDateAllowed({
   required String typeOfRfi,
   required DateTime date,
   required DateTime today,
+  String timeOfInspection = '',
 }) {
   return workRfiEarliestInspectionDate(typeOfRfi: typeOfRfi, today: today) !=
           null &&
@@ -406,6 +436,7 @@ bool workRfiInspectionDateAllowed({
             typeOfRfi: typeOfRfi,
             date: date,
             today: today,
+            timeOfInspection: timeOfInspection,
           ) ==
           null;
 }
@@ -978,6 +1009,7 @@ String? _inspectionDateRuleMessage(WorkRfiSubmitDraft draft) {
     typeOfRfi: draft.typeOfRfi,
     date: date,
     today: draft.today ?? DateTime.now(),
+    timeOfInspection: draft.timeOfInspection,
   );
 }
 

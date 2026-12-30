@@ -1129,7 +1129,7 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
       chainageFrom: _chainageFrom.text,
       chainageTo: _chainageTo.text,
       layer: _layerId,
-      today: _today(),
+      today: DateTime.now(),
       originalTypeOfRfi: _originalTypeOfRfi,
       originalDateOfInspection: _originalDateOfInspection,
       editing: _editing,
@@ -2590,7 +2590,7 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
     final DateTime? keptDate = workRfiInspectionDateAfterTypeChange(
       newType: picked,
       current: previousDate,
-      today: _today(),
+      today: DateTime.now(),
     );
     final bool cleared = previousDate != null && keptDate == null;
     setState(() {
@@ -2602,7 +2602,7 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
           workRfiInspectionDateRuleError(
             typeOfRfi: picked,
             date: previousDate,
-            today: _today(),
+            today: DateTime.now(),
           ) ??
           'The chosen Date of Inspection does not fit this Type of RFI.';
       await AppDialog.show(
@@ -2615,7 +2615,7 @@ class _WorkRfiFormPageState extends ConsumerState<WorkRfiFormPage> {
   }
 
   Future<void> _pickInspectionDate() async {
-    final DateTime today = _today();
+    final DateTime today = DateTime.now();
     final DateTime? earliest = workRfiEarliestInspectionDate(
       typeOfRfi: _typeOfRfi,
       today: today,

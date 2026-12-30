@@ -504,7 +504,7 @@ class _MaterialRfiFormPageState extends ConsumerState<MaterialRfiFormPage> {
     final DateTime? keptDate = workRfiInspectionDateAfterTypeChange(
       newType: picked,
       current: previousDate,
-      today: _today(),
+      today: DateTime.now(),
     );
     final bool cleared = previousDate != null && keptDate == null;
     setState(() {
@@ -518,7 +518,7 @@ class _MaterialRfiFormPageState extends ConsumerState<MaterialRfiFormPage> {
         workRfiInspectionDateRuleError(
           typeOfRfi: picked,
           date: previousDate,
-          today: _today(),
+          today: DateTime.now(),
         ) ??
         'The chosen Date of Inspection does not fit this Type of RFI.';
     await AppDialog.show(
@@ -530,7 +530,7 @@ class _MaterialRfiFormPageState extends ConsumerState<MaterialRfiFormPage> {
   }
 
   Future<void> _pickDate() async {
-    final DateTime today = _today();
+    final DateTime today = DateTime.now();
     final DateTime? earliest = workRfiEarliestInspectionDate(
       typeOfRfi: _typeOfRfi,
       today: today,
@@ -598,23 +598,26 @@ class _MaterialRfiFormPageState extends ConsumerState<MaterialRfiFormPage> {
     if (_inspectionDate == null) {
       return 'Please select Date of Inspection.';
     }
+    if (_inspectionTime == null) {
+      return 'Please select Time of Inspection.';
+    }
     final DateTime? original = _parseDate(_originalDateOfInspection);
     final bool unchangedSavedDate =
         original != null &&
         workRfiDateOnly(original) == workRfiDateOnly(_inspectionDate!) &&
         _originalTypeOfRfi.trim() == _typeOfRfi.trim();
     if (!unchangedSavedDate) {
+      final String time =
+          '${_inspectionTime!.hour.toString().padLeft(2, '0')}:${_inspectionTime!.minute.toString().padLeft(2, '0')}';
       final String? dateRule = workRfiInspectionDateRuleError(
         typeOfRfi: _typeOfRfi,
         date: _inspectionDate,
-        today: _today(),
+        today: DateTime.now(),
+        timeOfInspection: time,
       );
       if (dateRule != null) {
         return dateRule;
       }
-    }
-    if (_inspectionTime == null) {
-      return 'Please select Time of Inspection.';
     }
     if (_selectedDescriptionIds.isEmpty) {
       return 'Please select at least one RFI Description.';
