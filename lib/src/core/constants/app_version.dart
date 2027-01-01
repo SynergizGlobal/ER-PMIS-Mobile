@@ -2,7 +2,7 @@
 ///
 /// UI and update-check read this Dart constant so hot restart reflects bumps
 /// without waiting on native PackageInfo / Generated.xcconfig rebuilds.
-const String kAppVersion = '1.0.3+4';
+const String kAppVersion = '1.0.3+5';
 
 /// Version name without build number (`1.0.12`).
 String get kAppVersionName {
