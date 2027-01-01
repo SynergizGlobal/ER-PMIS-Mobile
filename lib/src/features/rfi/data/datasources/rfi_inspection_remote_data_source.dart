@@ -19,7 +19,7 @@ class RfiInspectionRemoteDataSource {
   final Dio _dio;
 
   Future<RfiInspectionCatalog> fetch(RfiInspectionFilter filter) async {
-    final Map<String, dynamic> body = filter.toJson();
+    final Map<String, dynamic> body = _inspectionBody(filter);
     final List<dynamic> responses =
         await Future.wait<dynamic>(<Future<dynamic>>[
           _post(ApiConstants.rfiFilterCategoryPath, body),
@@ -99,14 +99,14 @@ class RfiInspectionRemoteDataSource {
     final Map<String, dynamic> body = filter.toJson();
     final List<dynamic> responses =
         await Future.wait<dynamic>(<Future<dynamic>>[
-          _post(ApiConstants.rfiFilterCategoryPath, body),
-          _post(ApiConstants.rfiFilterProjectPath, body),
-          _post(ApiConstants.rfiFilterContractPath, body),
-          _post(ApiConstants.rfiFilterStructureTypePath, body),
-          _post(ApiConstants.rfiFilterStructurePath, body),
-          _post(ApiConstants.rfiFilterItemPath, body),
-          _post(ApiConstants.rfiFilterMaterialPath, body),
-          _post(ApiConstants.rfiFilterQualitySafetyPath, body),
+          _post(ApiConstants.rfiLogFilterCategoryPath, body),
+          _post(ApiConstants.rfiLogFilterProjectPath, body),
+          _post(ApiConstants.rfiLogFilterContractPath, body),
+          _post(ApiConstants.rfiLogFilterStructureTypePath, body),
+          _post(ApiConstants.rfiLogFilterStructurePath, body),
+          _post(ApiConstants.rfiLogFilterItemPath, body),
+          _post(ApiConstants.rfiLogFilterMaterialPath, body),
+          _post(ApiConstants.rfiLogFilterQualitySafetyPath, body),
           _post(ApiConstants.rfiLogFilterComponentPath, body),
           _post(ApiConstants.rfiLogFilterElementPath, body),
         ]);
@@ -119,13 +119,13 @@ class RfiInspectionRemoteDataSource {
       ]),
       projects: _namedOptions(
         responses[1],
-        idKeys: const <String>['projectId', 'id'],
+        idKeys: const <String>['projectId', 'projectName', 'id'],
         labelKeys: const <String>['projectName', 'name', 'label'],
         numeric: false,
       ),
       contracts: _namedOptions(
         responses[2],
-        idKeys: const <String>['contractId', 'id'],
+        idKeys: const <String>['contractId', 'contractName', 'id'],
         labelKeys: const <String>['contractName', 'name', 'label'],
         numeric: false,
       ),
@@ -148,18 +148,18 @@ class RfiInspectionRemoteDataSource {
       items: _namedOptions(
         responses[5],
         idKeys: const <String>['itemId', 'id'],
-        labelKeys: const <String>['item', 'itemName', 'name', 'label'],
+        labelKeys: const <String>['itemName', 'item', 'name', 'label'],
         numeric: true,
       ),
       materials: _namedOptions(
         responses[6],
-        idKeys: const <String>['materialId', 'id'],
-        labelKeys: const <String>['material', 'materialName', 'name', 'label'],
+        idKeys: const <String>['id', 'materialId'],
+        labelKeys: const <String>['name', 'materialName', 'material', 'label'],
         numeric: true,
       ),
       qualitySafety: _namedOptions(
         responses[7],
-        idKeys: const <String>['qualityOrSafetyId', 'qualitySafetyId', 'id'],
+        idKeys: const <String>['id', 'qualityOrSafetyId', 'qualitySafetyId'],
         labelKeys: const <String>[
           'description',
           'qualityOrSafety',
@@ -194,7 +194,7 @@ class RfiInspectionRemoteDataSource {
   ) async {
     final dynamic data = await _post(
       ApiConstants.rfiDetailsPath,
-      filter.toJson(),
+      _inspectionBody(filter),
     );
     return _rows(data);
   }
@@ -301,6 +301,14 @@ class RfiInspectionRemoteDataSource {
       }
     }
     return fallback;
+  }
+
+  /// Inspection `/rfi/filter-*` and `/rfi/rfi-details` reject log-only fields.
+  Map<String, dynamic> _inspectionBody(RfiInspectionFilter filter) {
+    final Map<String, dynamic> body = filter.toJson();
+    body.remove('componentId');
+    body.remove('elementId');
+    return body;
   }
 
   Future<dynamic> _post(String path, Map<String, dynamic> body) async {

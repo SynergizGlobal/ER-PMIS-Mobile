@@ -1668,6 +1668,99 @@ void main() {
       );
     });
 
+    test('Regular today opens the time picker at now + 12 hours', () {
+      final DateTime morning = DateTime(2026, 10, 13, 9);
+      expect(
+        workRfiInspectionTimePickerClock(
+          typeOfRfi: 'Regular RFI',
+          date: todayDate,
+          now: morning,
+        ),
+        DateTime(2026, 10, 13, 21),
+      );
+      expect(
+        workRfiInspectionTimePickerClock(
+          typeOfRfi: 'Regular RFI',
+          date: todayDate,
+          now: DateTime(2026, 10, 13, 9, 0, 30),
+        ),
+        DateTime(2026, 10, 13, 21, 1),
+      );
+    });
+
+    test('time picker stays on now when Regular date is not today', () {
+      final DateTime morning = DateTime(2026, 10, 13, 9);
+      expect(
+        workRfiInspectionTimePickerClock(
+          typeOfRfi: 'Regular RFI',
+          date: tomorrow,
+          now: morning,
+        ),
+        morning,
+      );
+      expect(
+        workRfiInspectionTimePickerClock(
+          typeOfRfi: 'Spot RFI',
+          date: todayDate,
+          now: morning,
+        ),
+        morning,
+      );
+    });
+
+    test('Regular time pick rejects a time inside the 12-hour lead', () {
+      final DateTime morning = DateTime(2026, 10, 13, 9);
+      expect(
+        workRfiInspectionTimePickError(
+          typeOfRfi: 'Regular RFI',
+          date: todayDate,
+          now: morning,
+          timeOfInspection: '20:59',
+        ),
+        workRfiRegularDateRule,
+      );
+      expect(
+        workRfiInspectionTimePickError(
+          typeOfRfi: 'Regular RFI',
+          date: todayDate,
+          now: morning,
+          timeOfInspection: '21:00',
+        ),
+        isNull,
+      );
+      expect(
+        workRfiInspectionTimePickError(
+          typeOfRfi: 'Regular RFI',
+          date: null,
+          now: morning,
+          timeOfInspection: '21:00',
+        ),
+        workRfiChooseDateFirstMessage,
+      );
+    });
+
+    test('Spot time pick does not apply the 12-hour rule', () {
+      final DateTime morning = DateTime(2026, 10, 13, 9);
+      expect(
+        workRfiInspectionTimePickError(
+          typeOfRfi: 'Spot RFI',
+          date: todayDate,
+          now: morning,
+          timeOfInspection: '09:00',
+        ),
+        isNull,
+      );
+      expect(
+        workRfiInspectionTimePickError(
+          typeOfRfi: 'Spot RFI',
+          date: null,
+          now: morning,
+          timeOfInspection: '09:00',
+        ),
+        isNull,
+      );
+    });
+
     test('edit: a newly picked or retyped past date must follow the rules', () {
       expect(
         workRfiValidationMessage(

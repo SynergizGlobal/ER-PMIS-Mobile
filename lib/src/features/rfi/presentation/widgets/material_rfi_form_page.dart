@@ -564,13 +564,47 @@ class _MaterialRfiFormPageState extends ConsumerState<MaterialRfiFormPage> {
   }
 
   Future<void> _pickTime() async {
+    final DateTime now = DateTime.now();
+    if (_typeOfRfi.trim() == workRfiRegularRfi && _inspectionDate == null) {
+      await AppDialog.show(
+        context,
+        variant: AppDialogVariant.warning,
+        title: 'Date of Inspection',
+        message: workRfiChooseDateFirstMessage,
+      );
+      return;
+    }
+    final DateTime clock = workRfiInspectionTimePickerClock(
+      typeOfRfi: _typeOfRfi,
+      date: _inspectionDate,
+      now: now,
+    );
     final TimeOfDay? picked = await showTimePicker(
       context: context,
-      initialTime: _inspectionTime ?? TimeOfDay.now(),
+      initialTime:
+          _inspectionTime ?? TimeOfDay(hour: clock.hour, minute: clock.minute),
     );
-    if (picked != null && mounted) {
-      setState(() => _inspectionTime = picked);
+    if (picked == null || !mounted) {
+      return;
     }
+    final String time =
+        '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+    final String? error = workRfiInspectionTimePickError(
+      typeOfRfi: _typeOfRfi,
+      date: _inspectionDate,
+      now: DateTime.now(),
+      timeOfInspection: time,
+    );
+    if (error != null) {
+      await AppDialog.show(
+        context,
+        variant: AppDialogVariant.warning,
+        title: 'Time of Inspection',
+        message: error,
+      );
+      return;
+    }
+    setState(() => _inspectionTime = picked);
   }
 
   String? _validate() {

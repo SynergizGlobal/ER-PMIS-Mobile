@@ -547,14 +547,46 @@ class _QualityRfiFormPageState extends ConsumerState<QualityRfiFormPage> {
     if (_scheduleLocked) {
       return;
     }
+    final DateTime now = DateTime.now();
+    if (_typeOfRfi.trim() == workRfiRegularRfi && _inspectionDate == null) {
+      await AppDialog.show(
+        context,
+        variant: AppDialogVariant.warning,
+        title: 'Date of Inspection',
+        message: workRfiChooseDateFirstMessage,
+      );
+      return;
+    }
+    final DateTime clock = workRfiInspectionTimePickerClock(
+      typeOfRfi: _typeOfRfi,
+      date: _inspectionDate,
+      now: now,
+    );
     final TimeOfDay? picked = await showTimePicker(
       context: context,
       useRootNavigator: true,
-      initialTime: _inspectionTime ?? TimeOfDay.now(),
+      initialTime:
+          _inspectionTime ?? TimeOfDay(hour: clock.hour, minute: clock.minute),
     );
-    if (picked != null && mounted) {
-      setState(() => _inspectionTime = picked);
+    if (picked == null || !mounted) {
+      return;
     }
+    final String? error = workRfiInspectionTimePickError(
+      typeOfRfi: _typeOfRfi,
+      date: _inspectionDate,
+      now: DateTime.now(),
+      timeOfInspection: _apiTime(picked),
+    );
+    if (error != null) {
+      await AppDialog.show(
+        context,
+        variant: AppDialogVariant.warning,
+        title: 'Time of Inspection',
+        message: error,
+      );
+      return;
+    }
+    setState(() => _inspectionTime = picked);
   }
 
   QualityRfiSubmitDraft _draft() {

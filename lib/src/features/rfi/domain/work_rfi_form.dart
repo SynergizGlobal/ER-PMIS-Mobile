@@ -442,6 +442,8 @@ const int workRfiRegularLeadHours = 12;
 
 const String workRfiChooseTypeFirstMessage =
     'Please choose Type of RFI before selecting Date of Inspection.';
+const String workRfiChooseDateFirstMessage =
+    'Please choose Date of Inspection before selecting Time of Inspection.';
 const String workRfiRegularDateRule =
     'Date and Time of Inspection for a Regular RFI must be at least 12 hours from now.';
 const String workRfiSpotDateRule =
@@ -558,6 +560,63 @@ DateTime? workRfiInspectionDateAfterTypeChange({
       )
       ? current
       : null;
+}
+
+/// Clock time the Time of Inspection picker should open at when no time is
+/// chosen yet. Regular + [date] is today + now+12h still today: that
+/// earliest minute (ceiled if [now] has leftover seconds). Otherwise [now].
+DateTime workRfiInspectionTimePickerClock({
+  required String typeOfRfi,
+  required DateTime? date,
+  required DateTime now,
+}) {
+  if (typeOfRfi.trim() != workRfiRegularRfi ||
+      date == null ||
+      workRfiDateOnly(date) != workRfiDateOnly(now)) {
+    return now;
+  }
+  DateTime earliest = now.add(const Duration(hours: workRfiRegularLeadHours));
+  if (workRfiDateOnly(earliest) != workRfiDateOnly(now)) {
+    return now;
+  }
+  if (earliest.second != 0 ||
+      earliest.millisecond != 0 ||
+      earliest.microsecond != 0) {
+    earliest = DateTime(
+      earliest.year,
+      earliest.month,
+      earliest.day,
+      earliest.hour,
+      earliest.minute,
+    ).add(const Duration(minutes: 1));
+    if (workRfiDateOnly(earliest) != workRfiDateOnly(now)) {
+      return DateTime(now.year, now.month, now.day, 23, 59);
+    }
+  }
+  return earliest;
+}
+
+/// Immediate Regular time-pick error, otherwise null. Spot is not judged.
+/// A missing date asks for the date first so a Regular time cannot be
+/// accepted before it can be checked against the 12-hour lead.
+String? workRfiInspectionTimePickError({
+  required String typeOfRfi,
+  required DateTime? date,
+  required DateTime now,
+  required String timeOfInspection,
+}) {
+  if (typeOfRfi.trim() != workRfiRegularRfi) {
+    return null;
+  }
+  if (date == null) {
+    return workRfiChooseDateFirstMessage;
+  }
+  return workRfiInspectionDateRuleError(
+    typeOfRfi: typeOfRfi,
+    date: date,
+    today: now,
+    timeOfInspection: timeOfInspection,
+  );
 }
 
 const String workRfiChainageRule =

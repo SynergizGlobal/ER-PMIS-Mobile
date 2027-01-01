@@ -646,10 +646,25 @@ class ApiConstants {
   static const String rfiBulkSubmitNoRfiRequiredPath =
       '/rfi/bulkSubmitNoRfiRequired';
   static const String rfiLogListPath = '/api/rfiLog/getAllRfiLogDetails';
+  static const String rfiLogFilterCategoryPath =
+      '/api/rfiLog/filter-list-rfi-category';
+  static const String rfiLogFilterProjectPath =
+      '/api/rfiLog/filter-list-project';
+  static const String rfiLogFilterContractPath =
+      '/api/rfiLog/filter-list-contract';
+  static const String rfiLogFilterStructureTypePath =
+      '/api/rfiLog/filter-list-structure-type';
+  static const String rfiLogFilterStructurePath =
+      '/api/rfiLog/filter-list-structure';
   static const String rfiLogFilterComponentPath =
       '/api/rfiLog/filter-list-component';
   static const String rfiLogFilterElementPath =
       '/api/rfiLog/filter-list-element';
+  static const String rfiLogFilterItemPath = '/api/rfiLog/filter-list-item';
+  static const String rfiLogFilterMaterialPath =
+      '/api/rfiLog/filter-list-material';
+  static const String rfiLogFilterQualitySafetyPath =
+      '/api/rfiLog/filter-list-quality-safety';
   static const String rfiLogReportPath = '/api/rfiLog/getRfiReportDetails';
   static const String rfiLogPreviewFilesPath = '/api/rfiLog/previewFiles';
   static const String rfiLogPdfDownloadPath = '/api/rfiLog/pdf/download';

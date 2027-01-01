@@ -68,11 +68,11 @@ Dio _qualitySafetyDio() {
           Response<dynamic>(
             requestOptions: options,
             statusCode: 200,
-            data: options.path == ApiConstants.rfiFilterQualitySafetyPath
+            data: options.path == ApiConstants.rfiLogFilterQualitySafetyPath
                 ? <Map<String, dynamic>>[
                     <String, dynamic>{'id': 96, 'description': 'Safety'},
                   ]
-                : options.path == ApiConstants.rfiFilterCategoryPath
+                : options.path == ApiConstants.rfiLogFilterCategoryPath
                 ? <Map<String, dynamic>>[
                     <String, dynamic>{'rfiCategory': 'QUALITY_OR_SAFETY'},
                   ]
